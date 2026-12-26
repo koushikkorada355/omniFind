@@ -21,6 +21,8 @@ class IndexingJob(Base):
     indexed_files: Mapped[int] = mapped_column(Integer, default=0)
     skipped_files: Mapped[int] = mapped_column(Integer, default=0)
     failed_files: Mapped[int] = mapped_column(Integer, default=0)
+    moved_files: Mapped[int] = mapped_column(Integer, default=0)
+    deleted_files: Mapped[int] = mapped_column(Integer, default=0)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

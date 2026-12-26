@@ -14,6 +14,10 @@ def init_db() -> None:
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(engine)
+    # Lightweight column additions until Alembic is introduced.
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE indexing_jobs ADD COLUMN IF NOT EXISTS moved_files INTEGER DEFAULT 0"))
+        conn.execute(text("ALTER TABLE indexing_jobs ADD COLUMN IF NOT EXISTS deleted_files INTEGER DEFAULT 0"))
 
 
 def get_db_status() -> dict:

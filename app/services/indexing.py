@@ -34,6 +34,58 @@ def embed_chunks(provider: EmbeddingProvider, chunks: list[Chunk]) -> list[list[
     return vectors
 
 
+def plan_reconciliation(existing: list[dict], discovered: list[dict]) -> dict:
+    """Pure sync planner: decide moves and deletes before processing files.
+
+    A stale path whose content hash reappears at a new path is a move
+    (chunks/embeddings are reused). Remaining stale paths are deletes.
+    """
+    discovered_paths = {m["path"] for m in discovered}
+    existing_paths = {d["path"] for d in existing}
+    stale = [d for d in existing if d["path"] not in discovered_paths]
+    stale_by_hash: dict[str, list[dict]] = {}
+    for doc in stale:
+        stale_by_hash.setdefault(doc["content_hash"], []).append(doc)
+
+    moves = []
+    for meta in discovered:
+        if meta["path"] in existing_paths:
+            continue
+        candidates = stale_by_hash.get(meta["content_hash"])
+        if candidates:
+            old = candidates.pop(0)
+            moves.append({"old_path": old["path"], "new_path": meta["path"]})
+
+    moved_old = {m["old_path"] for m in moves}
+    deletes = [d["path"] for d in stale if d["path"] not in moved_old]
+    return {"moves": moves, "deletes": deletes}
+
+
+def _apply_reconciliation(session: Session, discovered: list[dict], job: IndexingJob) -> None:
+    existing = [
+        {"path": doc.path, "content_hash": doc.content_hash}
+        for doc in session.query(Document).all()
+    ]
+    plan = plan_reconciliation(existing, discovered)
+    by_new_path = {m["path"]: m for m in discovered}
+
+    for move in plan["moves"]:
+        doc = session.query(Document).filter_by(path=move["old_path"]).one()
+        meta = by_new_path[move["new_path"]]
+        doc.path = meta["path"]
+        doc.name = meta["name"]
+        doc.extension = meta["extension"]
+        doc.size_bytes = meta["size_bytes"]
+        job.moved_files += 1
+
+    for path in plan["deletes"]:
+        doc = session.query(Document).filter_by(path=path).one_or_none()
+        if doc is not None:
+            session.delete(doc)  # chunks cascade
+            job.deleted_files += 1
+    session.commit()
+
+
 def create_indexing_job(session: Session) -> IndexingJob:
     job = IndexingJob(status="pending")
     session.add(job)
@@ -94,6 +146,7 @@ def run_indexing(session: Session, workspace: Workspace, provider, job: Indexing
         files = discover_files(workspace)
         job.total_files = len(files)
         session.commit()
+        _apply_reconciliation(session, files, job)
 
         for meta in files:
             try:
@@ -141,5 +194,7 @@ def job_to_dict(job: IndexingJob) -> dict:
         "indexed_files": job.indexed_files,
         "skipped_files": job.skipped_files,
         "failed_files": job.failed_files,
+        "moved_files": job.moved_files,
+        "deleted_files": job.deleted_files,
         "error_message": job.error_message,
     }

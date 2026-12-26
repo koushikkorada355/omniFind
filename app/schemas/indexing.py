@@ -15,4 +15,6 @@ class IndexingJobOut(BaseModel):
     indexed_files: int
     skipped_files: int
     failed_files: int
+    moved_files: int = 0
+    deleted_files: int = 0
     error_message: str | None = None
