@@ -15,6 +15,9 @@ class FakeProvider:
         self.batch_sizes.append(len(texts))
         return [[float(len(t)), 0.0, 1.0] for t in texts]
 
+    def embed_query(self, text):
+        return [0.0, 0.0, 1.0]
+
 
 def make_chunks(n):
     return [Chunk(chunk_index=i, content=f"text {i}", page_number=1, section=None, token_count=2) for i in range(n)]

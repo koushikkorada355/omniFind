@@ -1,3 +1,7 @@
+from typing import cast
+
+from pgvector.sqlalchemy import Vector
+
 from app.config import settings
 from app.models import Base, Document, DocumentChunk, IndexingJob
 
@@ -15,7 +19,7 @@ def test_document_columns():
 
 def test_chunk_embedding_dimension_matches_config():
     col = DocumentChunk.__table__.columns["embedding"]
-    assert col.type.dim == settings.embedding_dim == 768
+    assert cast(Vector, col.type).dim == settings.embedding_dim == 768
 
 
 def test_chunk_cascade_and_job_defaults():

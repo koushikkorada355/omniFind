@@ -47,7 +47,7 @@ class GeminiEmbeddingProvider:
                 response = self._client.models.embed_content(
                     model=self.model, contents=texts, config=config
                 )
-                vectors = [list(e.values) for e in response.embeddings]
+                vectors = [list(e.values or []) for e in (response.embeddings or [])]
                 break
             except Exception as exc:  # transient API/network failures
                 last_error = exc
