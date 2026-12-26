@@ -1,15 +1,23 @@
+from contextlib import asynccontextmanager
+
 import redis
 from celery.result import AsyncResult
 from fastapi import FastAPI
 
 from app.celery_app import celery_app
 from app.config import settings
-from app.db import get_db_status
+from app.db import get_db_status, init_db
 from app.files import FileServiceError, discover_files, read_file
 from app.tasks import ping_task
 from app.workspace import Workspace, WorkspaceError
 
-app = FastAPI(title="OmniFind AI API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="OmniFind AI API", version="0.1.0", lifespan=lifespan)
 workspace = Workspace(settings.local_workspace_root)
 
 

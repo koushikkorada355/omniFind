@@ -8,3 +8,4 @@ pydantic-settings
 redis
 pytest
 mcp>=1,<2
+pgvector
