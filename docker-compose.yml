@@ -40,6 +40,17 @@ services:
       redis:
         condition: service_healthy
 
+  mcp:
+    build: .
+    command: python -m app.mcp_server
+    ports:
+      - "8002:8002"
+    env_file:
+      - .env
+    volumes:
+      - ./app:/app/app
+      - ./workspace:/workspace:ro
+
   redis:
     image: redis:7-alpine
     ports:

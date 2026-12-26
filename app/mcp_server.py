@@ -1,0 +1,70 @@
+"""Shared Local MCP Server — workspace tools only (Step 2).
+
+All tools go through the Step 1 Workspace guard; no path can escape the
+single authorized workspace. Errors are structured, never raw tracebacks.
+"""
+
+from mcp.server.fastmcp import FastMCP
+
+from app.config import settings
+from app.workspace import Workspace, WorkspaceError
+
+WORKSPACE = Workspace(settings.local_workspace_root)
+
+mcp = FastMCP("omnifind-local", host="0.0.0.0", port=8002)
+
+
+def _error(code: str, message: str) -> dict:
+    return {"error": {"code": code, "message": message}}
+
+
+@mcp.tool()
+def get_workspace_info() -> dict:
+    """Return the authorized workspace root and its permissions."""
+    return WORKSPACE.info()
+
+
+@mcp.tool()
+def check_path(relative_path: str = "") -> dict:
+    """Check whether a path is inside the authorized workspace."""
+    try:
+        resolved = WORKSPACE.resolve(relative_path)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    kind = "directory" if resolved.is_dir() else "file" if resolved.is_file() else None
+    return {
+        "allowed": True,
+        "path": relative_path,
+        "exists": resolved.exists(),
+        "type": kind,
+    }
+
+
+@mcp.tool()
+def list_files(relative_path: str = "") -> dict:
+    """List entries of a directory inside the authorized workspace."""
+    try:
+        resolved = WORKSPACE.resolve(relative_path)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    if not resolved.exists():
+        return _error("NOT_FOUND", f"No such file or directory: {relative_path}")
+    if not resolved.is_dir():
+        return _error("NOT_A_DIRECTORY", f"Not a directory: {relative_path}")
+
+    entries = []
+    for entry in sorted(resolved.iterdir(), key=lambda p: p.name):
+        stat = entry.stat()
+        entries.append(
+            {
+                "name": entry.name,
+                "path": str(entry.relative_to(WORKSPACE.root)),
+                "type": "directory" if entry.is_dir() else "file",
+                "size_bytes": stat.st_size if entry.is_file() else None,
+            }
+        )
+    return {"path": relative_path, "entries": entries}
+
+
+if __name__ == "__main__":
+    mcp.run(transport="streamable-http")
