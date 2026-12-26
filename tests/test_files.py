@@ -2,8 +2,8 @@ import hashlib
 
 import pytest
 
-from app.files import FileServiceError, discover_files, read_file
-from app.workspace import Workspace, WorkspaceError
+from app.services.files import FileServiceError, discover_files, read_file
+from app.services.workspace import Workspace, WorkspaceError
 
 
 @pytest.fixture

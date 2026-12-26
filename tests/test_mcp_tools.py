@@ -1,7 +1,7 @@
 import pytest
 
-import app.mcp_server as mcp_server
-from app.workspace import Workspace
+import app.mcp.server as mcp_server
+from app.services.workspace import Workspace
 
 
 @pytest.fixture

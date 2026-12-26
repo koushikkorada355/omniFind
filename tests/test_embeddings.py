@@ -1,7 +1,7 @@
 import pytest
 
-from app.config import settings
-from app.embeddings import EmbeddingError, GeminiEmbeddingProvider
+from app.core.config import settings
+from app.services.embeddings import EmbeddingError, GeminiEmbeddingProvider
 
 
 class FakeEmbedding:

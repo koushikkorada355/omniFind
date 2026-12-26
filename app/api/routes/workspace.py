@@ -1,0 +1,29 @@
+from fastapi import APIRouter, Depends
+
+from app.api.deps import get_workspace
+from app.schemas.workspace import FileListOut, FileReadOut, WorkspaceOut
+from app.services.files import FileServiceError, discover_files, read_file
+from app.services.workspace import Workspace, WorkspaceError
+
+router = APIRouter(prefix="/workspace", tags=["workspace"])
+
+
+@router.get("", response_model=WorkspaceOut)
+def workspace_info(workspace: Workspace = Depends(get_workspace)) -> dict:
+    return workspace.info()
+
+
+@router.get("/files", response_model=FileListOut)
+def workspace_files(workspace: Workspace = Depends(get_workspace)) -> dict:
+    files = discover_files(workspace)
+    return {"count": len(files), "files": files}
+
+
+@router.get("/files/read")
+def workspace_file_read(path: str, workspace: Workspace = Depends(get_workspace)):
+    try:
+        return read_file(workspace, path)
+    except WorkspaceError as exc:
+        return {"error": {"code": "PATH_OUTSIDE_WORKSPACE", "message": str(exc)}}
+    except FileServiceError as exc:
+        return {"error": {"code": exc.code, "message": str(exc)}}

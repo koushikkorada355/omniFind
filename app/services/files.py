@@ -4,7 +4,7 @@ import hashlib
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app.workspace import Workspace
+from app.services.workspace import Workspace
 
 SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf"}
 TEXT_EXTENSIONS = {".txt", ".md"}

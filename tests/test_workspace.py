@@ -1,6 +1,6 @@
 import pytest
 
-from app.workspace import Workspace, WorkspaceError
+from app.services.workspace import Workspace, WorkspaceError
 
 
 @pytest.fixture

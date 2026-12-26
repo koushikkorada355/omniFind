@@ -1,9 +1,9 @@
 import pymupdf
 import pytest
 
-from app.chunk import chunk_segments
-from app.extract import Segment, extract_file
-from app.files import FileServiceError
+from app.services.chunk import chunk_segments
+from app.services.extract import Segment, extract_file
+from app.services.files import FileServiceError
 
 
 @pytest.fixture

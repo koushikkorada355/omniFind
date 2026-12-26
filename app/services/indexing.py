@@ -10,12 +10,12 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.chunk import Chunk, chunk_segments
-from app.embeddings import EmbeddingProvider
-from app.extract import extract_file
-from app.files import discover_files
+from app.services.chunk import Chunk, chunk_segments
+from app.services.embeddings import EmbeddingProvider
+from app.services.extract import extract_file
+from app.services.files import discover_files
 from app.models import Document, DocumentChunk, IndexingJob
-from app.workspace import Workspace
+from app.services.workspace import Workspace
 
 EMBED_BATCH_SIZE = 32
 

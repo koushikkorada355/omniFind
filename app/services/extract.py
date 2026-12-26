@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pymupdf
 
-from app.files import FileServiceError
+from app.services.files import FileServiceError
 
 
 @dataclass

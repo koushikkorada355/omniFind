@@ -6,7 +6,7 @@ limits are configurable so retrieval tests can tune them later.
 
 from dataclasses import dataclass
 
-from app.extract import Segment
+from app.services.extract import Segment
 
 MAX_TOKENS = 500
 OVERLAP_TOKENS = 50

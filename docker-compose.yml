@@ -28,7 +28,7 @@ services:
 
   worker:
     build: .
-    command: celery -A app.celery_app worker --loglevel=info
+    command: celery -A app.core.celery worker --loglevel=info
     env_file:
       - .env
     volumes:
@@ -42,7 +42,7 @@ services:
 
   mcp:
     build: .
-    command: python -m app.mcp_server
+    command: python -m app.mcp.server
     ports:
       - "8002:8002"
     env_file:

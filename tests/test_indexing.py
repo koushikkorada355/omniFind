@@ -1,7 +1,7 @@
 import pytest
 
-from app.chunk import Chunk
-from app.indexing import embed_chunks
+from app.services.chunk import Chunk
+from app.services.indexing import embed_chunks
 
 
 class FakeProvider:

@@ -10,7 +10,7 @@ from typing import Protocol
 from google import genai
 from google.genai import types
 
-from app.config import settings
+from app.core.config import settings
 
 
 class EmbeddingError(Exception):

@@ -2,7 +2,7 @@ from typing import cast
 
 from pgvector.sqlalchemy import Vector
 
-from app.config import settings
+from app.core.config import settings
 from app.models import Base, Document, DocumentChunk, IndexingJob
 
 

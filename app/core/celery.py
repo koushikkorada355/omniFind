@@ -1,6 +1,6 @@
 from celery import Celery
 
-from app.config import settings
+from app.core.config import settings
 
 celery_app = Celery(
     "omnifind",
@@ -8,4 +8,4 @@ celery_app = Celery(
     backend=settings.celery_result_backend,
 )
 
-import app.tasks  # noqa: E402, F401  (registers tasks with the worker)
+import app.tasks.jobs  # noqa: E402, F401  (registers tasks with the worker)

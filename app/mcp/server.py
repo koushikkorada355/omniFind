@@ -6,13 +6,13 @@ single authorized workspace. Errors are structured, never raw tracebacks.
 
 from mcp.server.fastmcp import FastMCP
 
-from app.config import settings
-from app.db import SessionLocal, init_db
-from app.files import FileServiceError, discover_files, read_file
-from app.indexing import create_indexing_job, job_to_dict
+from app.core.config import settings
+from app.core.database import SessionLocal, init_db
+from app.services.files import FileServiceError, discover_files, read_file
+from app.services.indexing import create_indexing_job, job_to_dict
 from app.models import IndexingJob
-from app.tasks import index_workspace_task
-from app.workspace import Workspace, WorkspaceError
+from app.tasks.jobs import index_workspace_task
+from app.services.workspace import Workspace, WorkspaceError
 
 WORKSPACE = Workspace(settings.local_workspace_root)
 
