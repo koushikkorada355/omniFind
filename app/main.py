@@ -6,8 +6,10 @@ from app.celery_app import celery_app
 from app.config import settings
 from app.db import get_db_status
 from app.tasks import ping_task
+from app.workspace import Workspace
 
 app = FastAPI(title="OmniFind AI API", version="0.1.0")
+workspace = Workspace(settings.local_workspace_root)
 
 
 def get_redis_status() -> dict:
@@ -24,6 +26,11 @@ def health() -> dict:
     cache = get_redis_status()
     healthy = db["status"] == "ok" and db["pgvector"] is not None and cache["status"] == "ok"
     return {"status": "ok" if healthy else "degraded", "database": db, "redis": cache}
+
+
+@app.get("/workspace")
+def workspace_info() -> dict:
+    return workspace.info()
 
 
 @app.post("/tasks/ping")

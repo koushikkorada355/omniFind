@@ -6,3 +6,4 @@ sqlalchemy
 psycopg[binary]
 pydantic-settings
 redis
+pytest
