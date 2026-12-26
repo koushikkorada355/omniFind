@@ -6,8 +6,12 @@ from pathlib import Path
 
 from app.services.workspace import Workspace
 
-SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf"}
+CODE_EXTENSIONS = {
+    ".py", ".js", ".ts", ".jsx", ".tsx", ".java", ".c", ".cpp", ".h", ".hpp",
+    ".go", ".rs", ".json", ".yaml", ".yml",
+}
 TEXT_EXTENSIONS = {".txt", ".md"}
+SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf"} | CODE_EXTENSIONS
 EXCLUDED_DIRS = {".git", ".venv", "__pycache__", "node_modules", ".adk"}
 MAX_READ_CHARS = 20_000
 

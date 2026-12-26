@@ -4,12 +4,15 @@ Returns segments that preserve source location: PDF page numbers and
 Markdown headings, so chunks can cite where they came from.
 """
 
+import ast
 from dataclasses import dataclass
 from pathlib import Path
 
 import pymupdf
 
-from app.services.files import FileServiceError
+from app.services.files import CODE_EXTENSIONS, FileServiceError
+
+LINES_PER_SEGMENT = 200
 
 
 @dataclass
@@ -55,6 +58,47 @@ def _extract_text(path: Path) -> list[Segment]:
     return [Segment(text=text)] if text else []
 
 
+def _extract_lines(path: Path) -> list[Segment]:
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    segments = []
+    for start in range(0, len(lines), LINES_PER_SEGMENT):
+        batch = lines[start : start + LINES_PER_SEGMENT]
+        if "\n".join(batch).strip():
+            segments.append(
+                Segment(
+                    text="\n".join(batch),
+                    section=f"lines {start + 1}-{start + len(batch)}",
+                )
+            )
+    return segments
+
+
+def _extract_python(path: Path) -> list[Segment]:
+    source = path.read_text(encoding="utf-8", errors="replace")
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return _extract_lines(path)
+
+    segments: list[Segment] = []
+    lines = source.splitlines()
+    first_def_line = next(
+        (node.lineno for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))),
+        None,
+    )
+    if first_def_line and first_def_line > 1:
+        preamble = "\n".join(lines[: first_def_line - 1]).strip()
+        if preamble:
+            segments.append(Segment(text=preamble, section="module"))
+
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            text = ast.get_source_segment(source, node) or ""
+            if text.strip():
+                segments.append(Segment(text=text, section=node.name))
+    return segments or _extract_lines(path)
+
+
 def extract_file(path: Path) -> list[Segment]:
     suffix = path.suffix.lower()
     if suffix == ".pdf":
@@ -63,4 +107,8 @@ def extract_file(path: Path) -> list[Segment]:
         return _extract_markdown(path)
     if suffix == ".txt":
         return _extract_text(path)
+    if suffix == ".py":
+        return _extract_python(path)
+    if suffix in CODE_EXTENSIONS:
+        return _extract_lines(path)
     raise FileServiceError("UNSUPPORTED_FORMAT", f"Unsupported file format: {path.name}")

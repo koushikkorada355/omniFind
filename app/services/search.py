@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.services.embeddings import EmbeddingProvider
+from app.services.files import CODE_EXTENSIONS
 from app.models import Document
 
 RRF_K = 60
@@ -50,10 +51,19 @@ def search_by_name(session: Session, query: str, limit: int = 10) -> list[dict]:
     ]
 
 
-def keyword_search(session: Session, query: str, limit: int = 10) -> list[dict]:
+def _extension_filter(extensions: list[str] | None) -> tuple[str, dict]:
+    if not extensions:
+        return "", {}
+    return "AND d.extension = ANY(:exts)", {"exts": extensions}
+
+
+def keyword_search(
+    session: Session, query: str, limit: int = 10, extensions: list[str] | None = None
+) -> list[dict]:
+    filter_sql, filter_params = _extension_filter(extensions)
     rows = session.execute(
         text(
-            """
+            f"""
             SELECT c.id AS chunk_id, c.content, c.page_number, c.section,
                    d.path AS document_path, d.name AS document_name,
                    ts_rank(to_tsvector('english', c.content),
@@ -61,34 +71,41 @@ def keyword_search(session: Session, query: str, limit: int = 10) -> list[dict]:
             FROM document_chunks c
             JOIN documents d ON d.id = c.document_id
             WHERE d.indexing_status = 'indexed'
+              {filter_sql}
               AND to_tsvector('english', c.content) @@ plainto_tsquery('english', :q)
             ORDER BY rank DESC
             LIMIT :limit
             """
         ),
-        {"q": query, "limit": limit},
+        {"q": query, "limit": limit, **filter_params},
     ).mappings()
     return [_hit(dict(r), float(r["rank"]), "keyword") for r in rows]
 
 
 def semantic_search(
-    session: Session, query: str, provider: EmbeddingProvider, limit: int = 10
+    session: Session,
+    query: str,
+    provider: EmbeddingProvider,
+    limit: int = 10,
+    extensions: list[str] | None = None,
 ) -> list[dict]:
     vector = provider.embed_query(query)
+    filter_sql, filter_params = _extension_filter(extensions)
     rows = session.execute(
         text(
-            """
+            f"""
             SELECT c.id AS chunk_id, c.content, c.page_number, c.section,
                    d.path AS document_path, d.name AS document_name,
                    1 - (c.embedding <=> CAST(:vec AS vector)) AS similarity
             FROM document_chunks c
             JOIN documents d ON d.id = c.document_id
             WHERE d.indexing_status = 'indexed'
+              {filter_sql}
             ORDER BY c.embedding <=> CAST(:vec AS vector)
             LIMIT :limit
             """
         ),
-        {"vec": str(vector), "limit": limit},
+        {"vec": str(vector), "limit": limit, **filter_params},
     ).mappings()
     return [_hit(dict(r), float(r["similarity"]), "semantic") for r in rows]
 
@@ -115,11 +132,22 @@ def merge_results(keyword_hits: list[dict], semantic_hits: list[dict], limit: in
 
 
 def hybrid_search(
-    session: Session, query: str, provider: EmbeddingProvider, limit: int = 10
+    session: Session,
+    query: str,
+    provider: EmbeddingProvider,
+    limit: int = 10,
+    extensions: list[str] | None = None,
 ) -> list[dict]:
     candidates = max(limit * 2, limit)
     return merge_results(
-        keyword_search(session, query, candidates),
-        semantic_search(session, query, provider, candidates),
+        keyword_search(session, query, candidates, extensions),
+        semantic_search(session, query, provider, candidates, extensions),
         limit=limit,
     )
+
+
+def search_code(
+    session: Session, query: str, provider: EmbeddingProvider, limit: int = 10
+) -> list[dict]:
+    """Hybrid search restricted to source-code and config files."""
+    return hybrid_search(session, query, provider, limit, extensions=sorted(CODE_EXTENSIONS))

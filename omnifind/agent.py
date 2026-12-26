@@ -2,6 +2,7 @@ import os
 
 from google.adk.agents import Agent
 
+from omnifind.agents.code_intelligence import code_agent
 from omnifind.agents.document_intelligence import document_agent
 from omnifind.agents.file_search import file_search_agent
 
@@ -17,6 +18,9 @@ root_agent = Agent(
         "- Understanding local documents ('summarize...', 'what do my notes say "
         "about...', 'compare...', 'extract the dates...'): delegate to "
         "document_agent.\n"
+        "- Code questions ('explain how X works in my code', 'where is function "
+        "Y defined', 'describe this project structure'): delegate to "
+        "code_agent.\n"
         "Present the specialist's findings with its source references "
         "(file path, page/section).\n"
         "- Only delegate when a local search is actually needed. For greetings "
@@ -24,5 +28,5 @@ root_agent = Agent(
         "- Never invent search results. If a specialist reports no matches or "
         "an unavailable source, state that limitation clearly."
     ),
-    sub_agents=[file_search_agent, document_agent],
+    sub_agents=[file_search_agent, document_agent, code_agent],
 )
