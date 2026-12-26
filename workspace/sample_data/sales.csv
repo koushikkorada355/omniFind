@@ -1,0 +1,8 @@
+region,product,units,revenue,month
+North,Widget,10,1200.50,2025-01
+South,Widget,5,600.00,2025-01
+North,Gadget,3,450.25,2025-02
+East,Gadget,8,960.00,2025-02
+North,Widget,,240.00,2025-02
+South,Gadget,4,520.75,2025-03
+East,Widget,6,720.00,2025-03

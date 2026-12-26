@@ -3,6 +3,7 @@ import os
 from google.adk.agents import Agent
 
 from omnifind.agents.code_intelligence import code_agent
+from omnifind.agents.data_analysis import data_agent
 from omnifind.agents.document_intelligence import document_agent
 from omnifind.agents.file_search import file_search_agent
 
@@ -21,6 +22,9 @@ root_agent = Agent(
         "- Code questions ('explain how X works in my code', 'where is function "
         "Y defined', 'describe this project structure'): delegate to "
         "code_agent.\n"
+        "- Data questions about CSV/Excel files ('analyze this spreadsheet', "
+        "'total revenue by region', 'which columns have missing values'): "
+        "delegate to data_agent.\n"
         "Present the specialist's findings with its source references "
         "(file path, page/section).\n"
         "- Only delegate when a local search is actually needed. For greetings "
@@ -28,5 +32,5 @@ root_agent = Agent(
         "- Never invent search results. If a specialist reports no matches or "
         "an unavailable source, state that limitation clearly."
     ),
-    sub_agents=[file_search_agent, document_agent, code_agent],
+    sub_agents=[file_search_agent, document_agent, code_agent, data_agent],
 )

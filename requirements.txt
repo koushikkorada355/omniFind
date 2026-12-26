@@ -11,3 +11,5 @@ mcp>=1,<2
 pgvector
 pymupdf
 google-genai
+pandas
+openpyxl

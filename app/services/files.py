@@ -10,8 +10,9 @@ CODE_EXTENSIONS = {
     ".py", ".js", ".ts", ".jsx", ".tsx", ".java", ".c", ".cpp", ".h", ".hpp",
     ".go", ".rs", ".json", ".yaml", ".yml",
 }
+DATA_EXTENSIONS = {".csv", ".xlsx"}
 TEXT_EXTENSIONS = {".txt", ".md"}
-SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf"} | CODE_EXTENSIONS
+SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf"} | CODE_EXTENSIONS | DATA_EXTENSIONS
 EXCLUDED_DIRS = {".git", ".venv", "__pycache__", "node_modules", ".adk"}
 MAX_READ_CHARS = 20_000
 

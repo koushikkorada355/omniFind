@@ -42,8 +42,8 @@ def test_extract_txt_and_empty(tmp_path):
 
 
 def test_extract_unsupported(tmp_path):
-    path = tmp_path / "x.csv"
-    path.write_text("a,b")
+    path = tmp_path / "x.png"
+    path.write_bytes(b"png")
     with pytest.raises(FileServiceError) as exc:
         extract_file(path)
     assert exc.value.code == "UNSUPPORTED_FORMAT"

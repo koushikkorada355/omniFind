@@ -27,7 +27,7 @@ def ws(tmp_path):
 
 def test_discovery_finds_supported_only(ws):
     paths = {f["path"] for f in discover_files(ws)}
-    assert paths == {"notes.txt", "guide.md", "paper.pdf", "docs/nested.txt"}
+    assert paths == {"notes.txt", "guide.md", "paper.pdf", "docs/nested.txt", "data.csv"}
 
 
 def test_discovery_metadata_and_hash(ws, tmp_path):

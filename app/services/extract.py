@@ -99,6 +99,26 @@ def _extract_python(path: Path) -> list[Segment]:
     return segments or _extract_lines(path)
 
 
+def _extract_xlsx(path: Path) -> list[Segment]:
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    segments: list[Segment] = []
+    try:
+        for sheet in workbook.worksheets:
+            lines = []
+            for row in sheet.iter_rows(values_only=True):
+                values = ["" if v is None else str(v) for v in row]
+                if any(values):
+                    lines.append(" | ".join(values))
+            text = "\n".join(lines).strip()
+            if text:
+                segments.append(Segment(text=text, section=sheet.title))
+    finally:
+        workbook.close()
+    return segments
+
+
 def extract_file(path: Path) -> list[Segment]:
     suffix = path.suffix.lower()
     if suffix == ".pdf":
@@ -109,6 +129,10 @@ def extract_file(path: Path) -> list[Segment]:
         return _extract_text(path)
     if suffix == ".py":
         return _extract_python(path)
+    if suffix == ".csv":
+        return _extract_lines(path)
+    if suffix == ".xlsx":
+        return _extract_xlsx(path)
     if suffix in CODE_EXTENSIONS:
         return _extract_lines(path)
     raise FileServiceError("UNSUPPORTED_FORMAT", f"Unsupported file format: {path.name}")

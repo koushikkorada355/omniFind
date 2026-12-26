@@ -13,6 +13,7 @@ from app.services.indexing import create_indexing_job, job_to_dict
 from app.models import IndexingJob
 from app.services.embeddings import get_embedding_provider
 from app.services.code import get_file_outline
+from app.services.data_analysis import group_by_data, inspect_data_file
 from app.services.documents import get_document_text
 from app.services.search import hybrid_search, search_by_name, search_code
 from app.tasks.jobs import index_workspace_task
@@ -159,6 +160,34 @@ def get_document_content(relative_path: str, max_chars: int = 30_000) -> dict:
     """Get extracted text sections (with page/section) of a workspace document."""
     try:
         return get_document_text(WORKSPACE, relative_path, max_chars)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except FileServiceError as exc:
+        return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def inspect_data(relative_path: str, sheet: str | None = None) -> dict:
+    """Inspect a CSV/Excel file: columns, dtypes, missing values, numeric stats, sample rows."""
+    try:
+        return inspect_data_file(WORKSPACE, relative_path, sheet)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except FileServiceError as exc:
+        return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def group_data(
+    relative_path: str,
+    group_column: str,
+    value_column: str | None = None,
+    agg: str = "count",
+    sheet: str | None = None,
+) -> dict:
+    """Aggregate a CSV/Excel file by a column (agg: count/sum/mean/min/max), largest first."""
+    try:
+        return group_by_data(WORKSPACE, relative_path, group_column, value_column, agg, sheet)
     except WorkspaceError as exc:
         return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
     except FileServiceError as exc:
