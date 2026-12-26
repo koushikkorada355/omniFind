@@ -1,0 +1,3 @@
+Database normalization is the process of organizing a relational database to reduce data redundancy and improve data integrity. First Normal Form requires atomic values in each column. Second Normal Form requires full functional dependency on the primary key. Third Normal Form removes transitive dependencies between non-key attributes.
+
+Boyce-Codd Normal Form is a stronger version of Third Normal Form.
