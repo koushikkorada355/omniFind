@@ -22,10 +22,10 @@ class Segment:
 def _extract_pdf(path: Path) -> list[Segment]:
     segments = []
     with pymupdf.open(path) as doc:
-        for page in doc:
+        for page_number, page in enumerate(doc, start=1):
             text = str(page.get_text()).strip()
             if text:
-                segments.append(Segment(text=text, page_number=int(page.number) + 1))
+                segments.append(Segment(text=text, page_number=page_number))
     return segments
 
 
