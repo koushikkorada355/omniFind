@@ -12,6 +12,7 @@ from app.services.files import FileServiceError, discover_files, read_file
 from app.services.indexing import create_indexing_job, job_to_dict
 from app.models import IndexingJob
 from app.services.embeddings import get_embedding_provider
+from app.services.documents import get_document_text
 from app.services.search import hybrid_search, search_by_name
 from app.tasks.jobs import index_workspace_task
 from app.services.workspace import Workspace, WorkspaceError
@@ -130,6 +131,17 @@ def search_workspace_by_name(query: str, limit: int = 10) -> dict:
     with SessionLocal() as session:
         results = search_by_name(session, query, limit)
     return {"query": query, "count": len(results), "results": results}
+
+
+@mcp.tool()
+def get_document_content(relative_path: str, max_chars: int = 30_000) -> dict:
+    """Get extracted text sections (with page/section) of a workspace document."""
+    try:
+        return get_document_text(WORKSPACE, relative_path, max_chars)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except FileServiceError as exc:
+        return _error(exc.code, str(exc))
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import get_workspace
 from app.schemas.workspace import FileListOut, FileReadOut, WorkspaceOut
+from app.services.documents import MAX_DOCUMENT_CHARS, get_document_text
 from app.services.files import FileServiceError, discover_files, read_file
 from app.services.workspace import Workspace, WorkspaceError
 
@@ -23,6 +24,20 @@ def workspace_files(workspace: Workspace = Depends(get_workspace)) -> dict:
 def workspace_file_read(path: str, workspace: Workspace = Depends(get_workspace)):
     try:
         return read_file(workspace, path)
+    except WorkspaceError as exc:
+        return {"error": {"code": "PATH_OUTSIDE_WORKSPACE", "message": str(exc)}}
+    except FileServiceError as exc:
+        return {"error": {"code": exc.code, "message": str(exc)}}
+
+
+@router.get("/documents/content")
+def workspace_document_content(
+    path: str,
+    max_chars: int = MAX_DOCUMENT_CHARS,
+    workspace: Workspace = Depends(get_workspace),
+):
+    try:
+        return get_document_text(workspace, path, max_chars)
     except WorkspaceError as exc:
         return {"error": {"code": "PATH_OUTSIDE_WORKSPACE", "message": str(exc)}}
     except FileServiceError as exc:
