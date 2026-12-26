@@ -1,0 +1,8 @@
+google-adk==2.17.1
+fastapi
+uvicorn[standard]
+celery[redis]
+sqlalchemy
+psycopg[binary]
+pydantic-settings
+redis
