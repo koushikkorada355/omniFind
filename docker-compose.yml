@@ -5,8 +5,13 @@ services:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      MCP_SERVER_URL: ${MCP_SERVER_URL:-http://mcp:8002/mcp}
     volumes:
       - ./omnifind:/app/omnifind
+    depends_on:
+      mcp:
+        condition: service_started
 
   api:
     build: .

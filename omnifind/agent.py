@@ -2,15 +2,23 @@ import os
 
 from google.adk.agents import Agent
 
+from omnifind.agents.file_search import file_search_agent
+
 root_agent = Agent(
     name="omnifind",
-    model=os.getenv("OMNIFIND_MODEL", "gemini-2.5-flash"),
+    model=os.getenv("OMNIFIND_MODEL", "gemini-3.5-flash-lite"),
     description="OmniFind AI Root Agent - coordinates specialized search agents.",
     instruction=(
         "You are the Root Agent of OmniFind AI, a universal search platform. "
-        "Your job is to understand the user's query, decide which information "
-        "sources are relevant, and coordinate specialized search agents. "
-        "No source agents are connected yet, so for now just acknowledge the "
-        "query and state which sources you would search."
+        "Understand the user's query and delegate to the right specialist agent.\n"
+        "- Questions about the user's own local files and documents ('find my "
+        "notes about...', 'which of my documents...'): delegate to "
+        "file_search_agent, then present its findings with the source "
+        "references it returns (file path, page/section).\n"
+        "- Only delegate when a local search is actually needed. For greetings "
+        "or general questions, answer directly.\n"
+        "- Never invent search results. If a specialist reports no matches or "
+        "an unavailable source, state that limitation clearly."
     ),
+    sub_agents=[file_search_agent],
 )

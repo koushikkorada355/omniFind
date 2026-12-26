@@ -1,0 +1,21 @@
+from google.adk.tools.mcp_tool import McpToolset
+
+from omnifind.agent import root_agent
+from omnifind.agents.file_search import file_search_agent
+
+
+def test_root_agent_has_file_search_subagent():
+    assert [a.name for a in root_agent.sub_agents] == ["file_search_agent"]
+    assert file_search_agent.name == "file_search_agent"
+
+
+def test_file_search_agent_uses_mcp_search_tools_only():
+    assert len(file_search_agent.tools) == 1
+    toolset = file_search_agent.tools[0]
+    assert isinstance(toolset, McpToolset)
+    assert toolset.tool_filter == ["search_workspace", "search_workspace_by_name"]
+
+
+def test_both_agents_use_configured_model():
+    assert root_agent.model == file_search_agent.model
+    assert root_agent.model  # non-empty (env-driven, default in code)
