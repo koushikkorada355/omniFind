@@ -5,8 +5,9 @@ from fastapi import FastAPI
 from app.celery_app import celery_app
 from app.config import settings
 from app.db import get_db_status
+from app.files import FileServiceError, discover_files, read_file
 from app.tasks import ping_task
-from app.workspace import Workspace
+from app.workspace import Workspace, WorkspaceError
 
 app = FastAPI(title="OmniFind AI API", version="0.1.0")
 workspace = Workspace(settings.local_workspace_root)
@@ -31,6 +32,22 @@ def health() -> dict:
 @app.get("/workspace")
 def workspace_info() -> dict:
     return workspace.info()
+
+
+@app.get("/workspace/files")
+def workspace_files() -> dict:
+    files = discover_files(workspace)
+    return {"count": len(files), "files": files}
+
+
+@app.get("/workspace/files/read")
+def workspace_file_read(path: str) -> dict:
+    try:
+        return read_file(workspace, path)
+    except WorkspaceError as exc:
+        return {"error": {"code": "PATH_OUTSIDE_WORKSPACE", "message": str(exc)}}
+    except FileServiceError as exc:
+        return {"error": {"code": exc.code, "message": str(exc)}}
 
 
 @app.post("/tasks/ping")

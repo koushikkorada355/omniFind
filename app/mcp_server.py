@@ -7,6 +7,7 @@ single authorized workspace. Errors are structured, never raw tracebacks.
 from mcp.server.fastmcp import FastMCP
 
 from app.config import settings
+from app.files import FileServiceError, discover_files, read_file
 from app.workspace import Workspace, WorkspaceError
 
 WORKSPACE = Workspace(settings.local_workspace_root)
@@ -64,6 +65,24 @@ def list_files(relative_path: str = "") -> dict:
             }
         )
     return {"path": relative_path, "entries": entries}
+
+
+@mcp.tool()
+def discover_workspace_files() -> dict:
+    """Discover supported files (TXT, MD, PDF) in the authorized workspace."""
+    files = discover_files(WORKSPACE)
+    return {"count": len(files), "files": files}
+
+
+@mcp.tool()
+def read_workspace_file(relative_path: str) -> dict:
+    """Read a text file (TXT, MD) from the authorized workspace."""
+    try:
+        return read_file(WORKSPACE, relative_path)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except FileServiceError as exc:
+        return _error(exc.code, str(exc))
 
 
 if __name__ == "__main__":
