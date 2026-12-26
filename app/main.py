@@ -6,7 +6,10 @@ from fastapi import FastAPI
 
 from app.celery_app import celery_app
 from app.config import settings
-from app.db import get_db_status, init_db
+from app.db import SessionLocal, get_db_status, init_db
+from app.indexing import create_indexing_job, job_to_dict
+from app.models import IndexingJob
+from app.tasks import index_workspace_task
 from app.files import FileServiceError, discover_files, read_file
 from app.tasks import ping_task
 from app.workspace import Workspace, WorkspaceError
@@ -56,6 +59,25 @@ def workspace_file_read(path: str) -> dict:
         return {"error": {"code": "PATH_OUTSIDE_WORKSPACE", "message": str(exc)}}
     except FileServiceError as exc:
         return {"error": {"code": exc.code, "message": str(exc)}}
+
+
+@app.post("/indexing/start")
+def start_indexing() -> dict:
+    with SessionLocal() as session:
+        job = create_indexing_job(session)
+        task = index_workspace_task.delay(job.id)
+        job.celery_task_id = task.id
+        session.commit()
+        return {"job_id": job.id, "task_id": task.id, "status": job.status}
+
+
+@app.get("/indexing/jobs/{job_id}")
+def indexing_job(job_id: int) -> dict:
+    with SessionLocal() as session:
+        job = session.get(IndexingJob, job_id)
+        if job is None:
+            return {"error": {"code": "NOT_FOUND", "message": f"No indexing job {job_id}"}}
+        return job_to_dict(job)
 
 
 @app.post("/tasks/ping")

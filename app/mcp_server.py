@@ -7,7 +7,11 @@ single authorized workspace. Errors are structured, never raw tracebacks.
 from mcp.server.fastmcp import FastMCP
 
 from app.config import settings
+from app.db import SessionLocal, init_db
 from app.files import FileServiceError, discover_files, read_file
+from app.indexing import create_indexing_job, job_to_dict
+from app.models import IndexingJob
+from app.tasks import index_workspace_task
 from app.workspace import Workspace, WorkspaceError
 
 WORKSPACE = Workspace(settings.local_workspace_root)
@@ -83,6 +87,29 @@ def read_workspace_file(relative_path: str) -> dict:
         return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
     except FileServiceError as exc:
         return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def start_indexing() -> dict:
+    """Start background indexing of the authorized workspace."""
+    init_db()
+    with SessionLocal() as session:
+        job = create_indexing_job(session)
+        task = index_workspace_task.delay(job.id)
+        job.celery_task_id = task.id
+        session.commit()
+        return {"job_id": job.id, "task_id": task.id, "status": job.status}
+
+
+@mcp.tool()
+def get_indexing_status(job_id: int) -> dict:
+    """Get the status of an indexing job."""
+    init_db()
+    with SessionLocal() as session:
+        job = session.get(IndexingJob, job_id)
+        if job is None:
+            return _error("NOT_FOUND", f"No indexing job {job_id}")
+        return job_to_dict(job)
 
 
 if __name__ == "__main__":
