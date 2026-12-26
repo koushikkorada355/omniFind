@@ -18,6 +18,12 @@ def init_db() -> None:
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE indexing_jobs ADD COLUMN IF NOT EXISTS moved_files INTEGER DEFAULT 0"))
         conn.execute(text("ALTER TABLE indexing_jobs ADD COLUMN IF NOT EXISTS deleted_files INTEGER DEFAULT 0"))
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_document_chunks_fts "
+                "ON document_chunks USING GIN (to_tsvector('english', content))"
+            )
+        )
 
 
 def get_db_status() -> dict:

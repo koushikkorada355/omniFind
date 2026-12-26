@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import health, indexing, tasks, workspace
+from app.api.routes import health, indexing, search, tasks, workspace
 from app.core.database import init_db
 
 
@@ -22,4 +22,5 @@ app = FastAPI(title="OmniFind AI API", version="0.1.0", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(workspace.router)
 app.include_router(indexing.router)
+app.include_router(search.router)
 app.include_router(tasks.router)

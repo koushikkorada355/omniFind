@@ -11,6 +11,8 @@ from app.core.database import SessionLocal, init_db
 from app.services.files import FileServiceError, discover_files, read_file
 from app.services.indexing import create_indexing_job, job_to_dict
 from app.models import IndexingJob
+from app.services.embeddings import get_embedding_provider
+from app.services.search import hybrid_search, search_by_name
 from app.tasks.jobs import index_workspace_task
 from app.services.workspace import Workspace, WorkspaceError
 
@@ -110,6 +112,24 @@ def get_indexing_status(job_id: int) -> dict:
         if job is None:
             return _error("NOT_FOUND", f"No indexing job {job_id}")
         return job_to_dict(job)
+
+
+@mcp.tool()
+def search_workspace(query: str, limit: int = 10) -> dict:
+    """Hybrid (keyword + semantic) search over indexed workspace content."""
+    init_db()
+    with SessionLocal() as session:
+        results = hybrid_search(session, query, get_embedding_provider(), limit)
+    return {"query": query, "count": len(results), "results": results}
+
+
+@mcp.tool()
+def search_workspace_by_name(query: str, limit: int = 10) -> dict:
+    """Find indexed files by filename or path."""
+    init_db()
+    with SessionLocal() as session:
+        results = search_by_name(session, query, limit)
+    return {"query": query, "count": len(results), "results": results}
 
 
 if __name__ == "__main__":
