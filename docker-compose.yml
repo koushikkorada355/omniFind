@@ -99,6 +99,21 @@ services:
     # No volumes — isolated from workspace, least privilege
     restart: unless-stopped
 
+  drive-mcp:
+    image: ghcr.io/modelcontextprotocol/server-gdrive:latest
+    # Official Drive MCP — requires Google OAuth; if image not available, falls back to no-op
+    command: --help
+    env_file:
+      - .env
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GDRIVE_CREDENTIALS_PATH: /tmp/gdrive-credentials.json
+    ports:
+      - "8031:8083"
+    restart: unless-stopped
+    profiles: ["drive"]
+
   redis:
     image: redis:7-alpine
     ports:

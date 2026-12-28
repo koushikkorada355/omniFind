@@ -1,6 +1,7 @@
-"""Hierarchy: Root -> Local Coordinator (7) + GitHub Coordinator (5)."""
+"""Hierarchy: Root -> Local (7) + GitHub (5) + Drive (4)."""
 
 from omnifind.agent import root_agent
+from omnifind.agents.drive.coordinator import drive_coordinator
 from omnifind.agents.github.coordinator import github_coordinator
 from omnifind.agents.local_coordinator import local_coordinator
 
@@ -24,13 +25,14 @@ EXPECTED_GITHUB_SPECIALISTS = [
 
 
 def test_root_has_only_local_coordinator():
-    # Root now has two coordinators: local + github (backward compat: local still first)
     names = [a.name for a in root_agent.sub_agents]
     assert "local_coordinator" in names
     assert "github_coordinator" in names
-    assert names == ["local_coordinator", "github_coordinator"]
+    assert "drive_coordinator" in names
+    assert names == ["local_coordinator", "github_coordinator", "drive_coordinator"]
     assert local_coordinator.name == "local_coordinator"
     assert github_coordinator.name == "github_coordinator"
+    assert drive_coordinator.name == "drive_coordinator"
 
 
 def test_local_coordinator_has_all_specialists():

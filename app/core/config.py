@@ -19,6 +19,15 @@ class Settings(BaseSettings):
     github_mcp_url: str = "http://github-mcp:8082/mcp"
     github_user: str = ""  # optional override for authenticated user login; auto-resolved from PAT if empty
 
+    # Google Drive — OAuth 2.0 + MCP + indexing
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8001/drive/auth/callback"
+    google_drive_mcp_url: str = "http://drive-mcp:8083/mcp"
+    drive_encryption_key: str = ""  # Fernet 32-byte base64; generate via: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    drive_sync_interval_seconds: int = 300
+    drive_chunk_size: int = 10
+
     @property
     def github_has_pat(self) -> bool:
         return bool(self.github_pat.strip())
@@ -28,6 +37,14 @@ class Settings(BaseSettings):
         if not self.github_repos.strip():
             return []
         return [r.strip() for r in self.github_repos.split(",") if r.strip()]
+
+    @property
+    def drive_has_oauth(self) -> bool:
+        return bool(self.google_client_id.strip() and self.google_client_secret.strip())
+
+    @property
+    def drive_has_encryption(self) -> bool:
+        return bool(self.drive_encryption_key.strip())
 
 
 settings = Settings()
