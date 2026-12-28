@@ -6,6 +6,7 @@ from omnifind.agents.code_intelligence import code_agent
 from omnifind.agents.data_analysis import data_agent
 from omnifind.agents.document_intelligence import document_agent
 from omnifind.agents.file_search import file_search_agent
+from omnifind.agents.system_development import system_agent
 
 root_agent = Agent(
     name="omnifind",
@@ -25,6 +26,9 @@ root_agent = Agent(
         "- Data questions about CSV/Excel files ('analyze this spreadsheet', "
         "'total revenue by region', 'which columns have missing values'): "
         "delegate to data_agent.\n"
+        "- Development questions ('show git changes', 'what is the Python "
+        "version', 'recent commits', 'uncommitted changes'): delegate to "
+        "system_agent.\n"
         "Present the specialist's findings with its source references "
         "(file path, page/section).\n"
         "- Only delegate when a local search is actually needed. For greetings "
@@ -32,5 +36,5 @@ root_agent = Agent(
         "- Never invent search results. If a specialist reports no matches or "
         "an unavailable source, state that limitation clearly."
     ),
-    sub_agents=[file_search_agent, document_agent, code_agent, data_agent],
+    sub_agents=[file_search_agent, document_agent, code_agent, data_agent, system_agent],
 )

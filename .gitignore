@@ -2,3 +2,6 @@
 __pycache__/
 .env
 .adk/
+# Local git fixture for System agent live tests (contains a nested .git).
+# Recreate with: git init workspace/demo_repo && commit a file && modify it.
+workspace/demo_repo/

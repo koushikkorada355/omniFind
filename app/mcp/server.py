@@ -16,6 +16,14 @@ from app.services.code import get_file_outline
 from app.services.data_analysis import group_by_data, inspect_data_file
 from app.services.documents import get_document_text
 from app.services.search import hybrid_search, search_by_name, search_code
+from app.services.system import (
+    SystemServiceError,
+    get_env_info,
+    get_git_diff,
+    get_git_log,
+    get_git_status,
+    run_allowed_command,
+)
 from app.tasks.jobs import index_workspace_task
 from app.services.workspace import Workspace, WorkspaceError
 
@@ -191,6 +199,56 @@ def group_data(
     except WorkspaceError as exc:
         return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
     except FileServiceError as exc:
+        return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def git_status(subpath: str = "") -> dict:
+    """Show git branch and changed files for a directory in the workspace."""
+    try:
+        return get_git_status(WORKSPACE, subpath)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except (FileServiceError, SystemServiceError) as exc:
+        return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def git_log(subpath: str = "", max_count: int = 20) -> dict:
+    """Show recent git commits (hash + message) for a directory in the workspace."""
+    try:
+        return get_git_log(WORKSPACE, subpath, max_count)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except (FileServiceError, SystemServiceError) as exc:
+        return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def git_diff(subpath: str = "", path: str | None = None) -> dict:
+    """Show uncommitted changes: per-file stats, or the full diff of one file."""
+    try:
+        return get_git_diff(WORKSPACE, subpath, path)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except (FileServiceError, SystemServiceError) as exc:
+        return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def env_info() -> dict:
+    """Show safe runtime environment info (Python version, platform)."""
+    return get_env_info()
+
+
+@mcp.tool()
+def run_allowed_command_tool(command: str, subpath: str = "") -> dict:
+    """Run an allowlisted read-only command (python_version, pip_list, pytest_collect)."""
+    try:
+        return run_allowed_command(WORKSPACE, command, subpath)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except (FileServiceError, SystemServiceError) as exc:
         return _error(exc.code, str(exc))
 
 

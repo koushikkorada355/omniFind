@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import health, indexing, search, tasks, workspace
+from app.api.routes import health, indexing, search, system, tasks, workspace
 from app.core.database import init_db
 
 
@@ -24,3 +24,4 @@ app.include_router(workspace.router)
 app.include_router(indexing.router)
 app.include_router(search.router)
 app.include_router(tasks.router)
+app.include_router(system.router)
