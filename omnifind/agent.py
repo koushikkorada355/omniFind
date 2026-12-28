@@ -7,6 +7,7 @@ from omnifind.agents.data_analysis import data_agent
 from omnifind.agents.document_intelligence import document_agent
 from omnifind.agents.file_management import file_manager_agent
 from omnifind.agents.file_search import file_search_agent
+from omnifind.agents.workspace_automation import automation_agent
 from omnifind.agents.system_development import system_agent
 
 root_agent = Agent(
@@ -33,6 +34,10 @@ root_agent = Agent(
         "- File changes ('create a file...', 'rename/move/copy...', 'edit this "
         "file...', 'delete...'): delegate to file_manager_agent, which always "
         "previews and asks the user for approval before changing anything.\n"
+        "- Workspace automation ('find duplicates', 'large files', 'empty "
+        "folders', 'organize my workspace', 'clean up', 'workspace stats'): "
+        "delegate to automation_agent, which inspects, proposes a plan, and "
+        "executes only approved steps.\n"
         "Present the specialist's findings with its source references "
         "(file path, page/section).\n"
         "- Only delegate when a local search is actually needed. For greetings "
@@ -40,5 +45,5 @@ root_agent = Agent(
         "- Never invent search results. If a specialist reports no matches or "
         "an unavailable source, state that limitation clearly."
     ),
-    sub_agents=[file_search_agent, document_agent, code_agent, data_agent, system_agent, file_manager_agent],
+    sub_agents=[file_search_agent, document_agent, code_agent, data_agent, system_agent, file_manager_agent, automation_agent],
 )

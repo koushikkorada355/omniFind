@@ -6,7 +6,7 @@ from omnifind.agents.file_search import file_search_agent
 
 def test_root_agent_has_file_search_subagent():
     assert [a.name for a in root_agent.sub_agents] == [
-        "file_search_agent", "document_agent", "code_agent", "data_agent", "system_agent", "file_manager_agent"]
+        "file_search_agent", "document_agent", "code_agent", "data_agent", "system_agent", "file_manager_agent", "automation_agent"]
     assert file_search_agent.name == "file_search_agent"
 
 

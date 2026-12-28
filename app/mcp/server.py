@@ -15,6 +15,13 @@ from app.services.embeddings import get_embedding_provider
 from app.services.code import get_file_outline
 from app.services.data_analysis import group_by_data, inspect_data_file
 from app.services.documents import get_document_text
+from app.services.workspace_analysis import (
+    find_duplicate_files,
+    find_empty_folders,
+    find_large_files,
+    get_workspace_stats,
+    suggest_organization,
+)
 from app.services.file_ops import (
     FileOpError,
     copy_file,
@@ -324,6 +331,39 @@ def delete_workspace_file(
 ) -> dict:
     """Delete a single file (explicit confirmation required). Previews first; executes only with matching preview_token."""
     return _file_op_call(delete_file, relative_path, confirm, preview_token)
+
+
+@mcp.tool()
+def workspace_stats() -> dict:
+    """Overall workspace statistics: file counts, total bytes, breakdown by extension."""
+    return get_workspace_stats(WORKSPACE)
+
+
+@mcp.tool()
+def find_duplicates() -> dict:
+    """Find groups of files with identical content (by hash)."""
+    return find_duplicate_files(WORKSPACE)
+
+
+@mcp.tool()
+def find_large_files_tool(threshold_bytes: int = 1_048_576) -> dict:
+    """Find files larger than a threshold (default 1 MiB)."""
+    try:
+        return find_large_files(WORKSPACE, threshold_bytes)
+    except FileServiceError as exc:
+        return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def find_empty_folders_tool() -> dict:
+    """Find empty folders (no files at any depth, excluding .git etc.)."""
+    return find_empty_folders(WORKSPACE)
+
+
+@mcp.tool()
+def suggest_organization_tool() -> dict:
+    """Suggest organizing root-level files into folders by extension."""
+    return suggest_organization(WORKSPACE)
 
 
 if __name__ == "__main__":

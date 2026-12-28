@@ -16,6 +16,13 @@ from app.services.file_ops import (
 )
 from app.services.files import FileServiceError, discover_files, read_file
 from app.services.workspace import Workspace, WorkspaceError
+from app.services.workspace_analysis import (
+    find_duplicate_files,
+    find_empty_folders,
+    find_large_files,
+    get_workspace_stats,
+    suggest_organization,
+)
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
 
@@ -154,6 +161,36 @@ def workspace_file_delete(body: DeleteFileIn, workspace: Workspace = Depends(get
     return _guarded_file_op(
         delete_file, workspace, body.path, body.confirm, body.preview_token
     )
+
+
+@router.get("/analysis/stats")
+def workspace_stats(workspace: Workspace = Depends(get_workspace)):
+    return get_workspace_stats(workspace)
+
+
+@router.get("/analysis/duplicates")
+def workspace_duplicates(workspace: Workspace = Depends(get_workspace)):
+    return find_duplicate_files(workspace)
+
+
+@router.get("/analysis/large-files")
+def workspace_large_files(
+    threshold_bytes: int = 1_048_576, workspace: Workspace = Depends(get_workspace)
+):
+    try:
+        return find_large_files(workspace, threshold_bytes)
+    except FileServiceError as exc:
+        return {"error": {"code": exc.code, "message": str(exc)}}
+
+
+@router.get("/analysis/empty-folders")
+def workspace_empty_folders(workspace: Workspace = Depends(get_workspace)):
+    return find_empty_folders(workspace)
+
+
+@router.get("/analysis/suggest-organization")
+def workspace_suggest_organization(workspace: Workspace = Depends(get_workspace)):
+    return suggest_organization(workspace)
 
 
 @router.get("/documents/content")
