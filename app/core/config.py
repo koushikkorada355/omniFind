@@ -12,6 +12,21 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 768
     google_api_key: str = ""
+    # GitHub MCP — fine-grained PAT, least privilege, selected repos only.
+    # Token is loaded via env and never returned to LLM/logs/source.
+    github_pat: str = ""
+    github_repos: str = ""  # comma-separated "owner/repo" allowlist, empty = no restriction in this stage
+    github_mcp_url: str = "http://github-mcp:8000/mcp"
+
+    @property
+    def github_has_pat(self) -> bool:
+        return bool(self.github_pat.strip())
+
+    @property
+    def github_repo_list(self) -> list[str]:
+        if not self.github_repos.strip():
+            return []
+        return [r.strip() for r in self.github_repos.split(",") if r.strip()]
 
 
 settings = Settings()
