@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     # Token is loaded via env and never returned to LLM/logs/source.
     github_pat: str = ""
     github_repos: str = ""  # comma-separated "owner/repo" allowlist, empty = no restriction in this stage
-    github_mcp_url: str = "http://github-mcp:8000/mcp"
+    github_mcp_url: str = "http://github-mcp:8082/mcp"
 
     @property
     def github_has_pat(self) -> bool:
