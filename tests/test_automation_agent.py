@@ -1,11 +1,11 @@
 from google.adk.tools.mcp_tool import McpToolset
 
-from omnifind.agent import root_agent
+from omnifind.agents.local_coordinator import local_coordinator
 from omnifind.agents.workspace_automation import automation_agent
 
 
 def test_root_agent_has_automation_subagent():
-    assert "automation_agent" in [a.name for a in root_agent.sub_agents]
+    assert "automation_agent" in [a.name for a in local_coordinator.sub_agents]
     assert automation_agent.name == "automation_agent"
 
 
@@ -27,4 +27,4 @@ def test_automation_agent_tools():
 
 
 def test_automation_agent_same_model_as_root():
-    assert automation_agent.model == root_agent.model
+    assert automation_agent.model == local_coordinator.model

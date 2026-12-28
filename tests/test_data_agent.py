@@ -1,11 +1,11 @@
 from google.adk.tools.mcp_tool import McpToolset
 
-from omnifind.agent import root_agent
+from omnifind.agents.local_coordinator import local_coordinator
 from omnifind.agents.data_analysis import data_agent
 
 
 def test_root_agent_has_data_subagent():
-    assert "data_agent" in [a.name for a in root_agent.sub_agents]
+    assert "data_agent" in [a.name for a in local_coordinator.sub_agents]
     assert data_agent.name == "data_agent"
 
 
@@ -21,4 +21,4 @@ def test_data_agent_tools():
 
 
 def test_data_agent_same_model_as_root():
-    assert data_agent.model == root_agent.model
+    assert data_agent.model == local_coordinator.model

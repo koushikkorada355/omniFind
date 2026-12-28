@@ -1,11 +1,11 @@
 from google.adk.tools.mcp_tool import McpToolset
 
-from omnifind.agent import root_agent
+from omnifind.agents.local_coordinator import local_coordinator
 from omnifind.agents.system_development import system_agent
 
 
 def test_root_agent_has_system_subagent():
-    assert "system_agent" in [a.name for a in root_agent.sub_agents]
+    assert "system_agent" in [a.name for a in local_coordinator.sub_agents]
     assert system_agent.name == "system_agent"
 
 
@@ -23,4 +23,4 @@ def test_system_agent_tools_are_read_only():
 
 
 def test_system_agent_same_model_as_root():
-    assert system_agent.model == root_agent.model
+    assert system_agent.model == local_coordinator.model
