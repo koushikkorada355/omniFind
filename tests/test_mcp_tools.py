@@ -17,7 +17,7 @@ def tools(tmp_path, monkeypatch):
 def test_get_workspace_info(tools):
     info = tools.get_workspace_info()
     assert info["exists"] is True
-    assert info["permissions"] == ["read", "search"]
+    assert info["permissions"] == ["read", "search", "create", "edit", "move", "copy", "delete"]
 
 
 def test_list_files_root(tools):

@@ -41,7 +41,9 @@ def test_symlink_inside_workspace_allowed(ws, tmp_path):
     assert ws.resolve("alias.txt") == tmp_path / "notes.txt"
 
 
-def test_info_reports_read_only_permissions(ws):
+def test_info_reports_permissions_with_approval_gated_writes(ws):
     info = ws.info()
     assert info["exists"] is True
-    assert info["permissions"] == ["read", "search"]
+    # Mutations exist but are gated by the preview + preview_token approval
+    # flow in app.services.file_ops (Step 12).
+    assert info["permissions"] == ["read", "search", "create", "edit", "move", "copy", "delete"]

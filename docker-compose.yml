@@ -24,7 +24,7 @@ services:
       - ./app:/app/app
       - ./omnifind:/app/omnifind
       - ./tests:/app/tests
-      - ./workspace:/workspace:ro
+      - ./workspace:/workspace  # rw: file management (guarded by Workspace + approval flow)
     depends_on:
       db:
         condition: service_healthy
@@ -38,7 +38,7 @@ services:
       - .env
     volumes:
       - ./app:/app/app
-      - ./workspace:/workspace:ro
+      - ./workspace:/workspace  # rw: file management (guarded by Workspace + approval flow)
     depends_on:
       db:
         condition: service_healthy
@@ -54,7 +54,7 @@ services:
       - .env
     volumes:
       - ./app:/app/app
-      - ./workspace:/workspace:ro
+      - ./workspace:/workspace  # rw: file management (guarded by Workspace + approval flow)
 
   redis:
     image: redis:7-alpine

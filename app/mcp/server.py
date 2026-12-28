@@ -15,6 +15,14 @@ from app.services.embeddings import get_embedding_provider
 from app.services.code import get_file_outline
 from app.services.data_analysis import group_by_data, inspect_data_file
 from app.services.documents import get_document_text
+from app.services.file_ops import (
+    FileOpError,
+    copy_file,
+    create_file,
+    delete_file,
+    edit_file,
+    move_file,
+)
 from app.services.search import hybrid_search, search_by_name, search_code
 from app.services.system import (
     SystemServiceError,
@@ -250,6 +258,72 @@ def run_allowed_command_tool(command: str, subpath: str = "") -> dict:
         return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
     except (FileServiceError, SystemServiceError) as exc:
         return _error(exc.code, str(exc))
+
+
+def _file_op_call(fn, *args, **kwargs):
+    try:
+        return fn(WORKSPACE, *args, **kwargs)
+    except WorkspaceError as exc:
+        return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+    except (FileServiceError, FileOpError) as exc:
+        return _error(exc.code, str(exc))
+
+
+@mcp.tool()
+def create_workspace_file(
+    relative_path: str,
+    content: str = "",
+    overwrite: bool = False,
+    confirm: bool = False,
+    preview_token: str | None = None,
+) -> dict:
+    """Create a text file. With confirm=false returns a preview + preview_token; execute with confirm=true and the token."""
+    return _file_op_call(create_file, relative_path, content, overwrite, confirm, preview_token)
+
+
+@mcp.tool()
+def edit_workspace_file(
+    relative_path: str,
+    old_text: str,
+    new_text: str,
+    replace_all: bool = False,
+    confirm: bool = False,
+    preview_token: str | None = None,
+) -> dict:
+    """Edit a text file by replacing exact text. Previews first; executes only with matching preview_token."""
+    return _file_op_call(edit_file, relative_path, old_text, new_text, replace_all, confirm, preview_token)
+
+
+@mcp.tool()
+def move_workspace_file(
+    src: str,
+    dest: str,
+    confirm: bool = False,
+    preview_token: str | None = None,
+) -> dict:
+    """Rename/move a single file. Previews first; executes only with matching preview_token."""
+    return _file_op_call(move_file, src, dest, confirm, preview_token)
+
+
+@mcp.tool()
+def copy_workspace_file(
+    src: str,
+    dest: str,
+    confirm: bool = False,
+    preview_token: str | None = None,
+) -> dict:
+    """Copy a single file. Previews first; executes only with matching preview_token."""
+    return _file_op_call(copy_file, src, dest, confirm, preview_token)
+
+
+@mcp.tool()
+def delete_workspace_file(
+    relative_path: str,
+    confirm: bool = False,
+    preview_token: str | None = None,
+) -> dict:
+    """Delete a single file (explicit confirmation required). Previews first; executes only with matching preview_token."""
+    return _file_op_call(delete_file, relative_path, confirm, preview_token)
 
 
 if __name__ == "__main__":

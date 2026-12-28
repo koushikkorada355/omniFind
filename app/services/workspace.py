@@ -24,5 +24,7 @@ class Workspace:
         return {
             "root": str(self.root),
             "exists": self.root.is_dir(),
-            "permissions": ["read", "search"],
+            # Mutations are gated by the preview + preview_token approval flow
+            # in app.services.file_ops; delete additionally needs explicit confirm.
+            "permissions": ["read", "search", "create", "edit", "move", "copy", "delete"],
         }

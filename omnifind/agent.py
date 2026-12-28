@@ -5,6 +5,7 @@ from google.adk.agents import Agent
 from omnifind.agents.code_intelligence import code_agent
 from omnifind.agents.data_analysis import data_agent
 from omnifind.agents.document_intelligence import document_agent
+from omnifind.agents.file_management import file_manager_agent
 from omnifind.agents.file_search import file_search_agent
 from omnifind.agents.system_development import system_agent
 
@@ -29,6 +30,9 @@ root_agent = Agent(
         "- Development questions ('show git changes', 'what is the Python "
         "version', 'recent commits', 'uncommitted changes'): delegate to "
         "system_agent.\n"
+        "- File changes ('create a file...', 'rename/move/copy...', 'edit this "
+        "file...', 'delete...'): delegate to file_manager_agent, which always "
+        "previews and asks the user for approval before changing anything.\n"
         "Present the specialist's findings with its source references "
         "(file path, page/section).\n"
         "- Only delegate when a local search is actually needed. For greetings "
@@ -36,5 +40,5 @@ root_agent = Agent(
         "- Never invent search results. If a specialist reports no matches or "
         "an unavailable source, state that limitation clearly."
     ),
-    sub_agents=[file_search_agent, document_agent, code_agent, data_agent, system_agent],
+    sub_agents=[file_search_agent, document_agent, code_agent, data_agent, system_agent, file_manager_agent],
 )

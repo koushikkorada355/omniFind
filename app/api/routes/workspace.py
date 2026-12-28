@@ -1,14 +1,62 @@
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 
 from app.api.deps import get_workspace
 from app.schemas.workspace import FileListOut, FileReadOut, WorkspaceOut
 from app.services.code import get_file_outline
 from app.services.data_analysis import group_by_data, inspect_data_file
 from app.services.documents import MAX_DOCUMENT_CHARS, get_document_text
+from app.services.file_ops import (
+    FileOpError,
+    copy_file,
+    create_file,
+    delete_file,
+    edit_file,
+    move_file,
+)
 from app.services.files import FileServiceError, discover_files, read_file
 from app.services.workspace import Workspace, WorkspaceError
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
+
+
+class CreateFileIn(BaseModel):
+    path: str
+    content: str = ""
+    overwrite: bool = False
+    confirm: bool = False
+    preview_token: str | None = None
+
+
+class EditFileIn(BaseModel):
+    path: str
+    old_text: str
+    new_text: str
+    replace_all: bool = False
+    confirm: bool = False
+    preview_token: str | None = None
+
+
+class MoveCopyIn(BaseModel):
+    src: str
+    dest: str
+    confirm: bool = False
+    preview_token: str | None = None
+
+
+class DeleteFileIn(BaseModel):
+    path: str
+    confirm: bool = False
+    preview_token: str | None = None
+
+
+def _guarded_file_op(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except WorkspaceError as exc:
+        return {"error": {"code": "PATH_OUTSIDE_WORKSPACE", "message": str(exc)}}
+    except (FileServiceError, FileOpError) as exc:
+        return {"error": {"code": exc.code, "message": str(exc)}}
 
 
 @router.get("", response_model=WorkspaceOut)
@@ -69,6 +117,43 @@ def workspace_code_outline(path: str, workspace: Workspace = Depends(get_workspa
         return {"error": {"code": "PATH_OUTSIDE_WORKSPACE", "message": str(exc)}}
     except FileServiceError as exc:
         return {"error": {"code": exc.code, "message": str(exc)}}
+
+
+@router.post("/files/create")
+def workspace_file_create(body: CreateFileIn, workspace: Workspace = Depends(get_workspace)):
+    return _guarded_file_op(
+        create_file, workspace, body.path, body.content,
+        body.overwrite, body.confirm, body.preview_token,
+    )
+
+
+@router.post("/files/edit")
+def workspace_file_edit(body: EditFileIn, workspace: Workspace = Depends(get_workspace)):
+    return _guarded_file_op(
+        edit_file, workspace, body.path, body.old_text, body.new_text,
+        body.replace_all, body.confirm, body.preview_token,
+    )
+
+
+@router.post("/files/move")
+def workspace_file_move(body: MoveCopyIn, workspace: Workspace = Depends(get_workspace)):
+    return _guarded_file_op(
+        move_file, workspace, body.src, body.dest, body.confirm, body.preview_token
+    )
+
+
+@router.post("/files/copy")
+def workspace_file_copy(body: MoveCopyIn, workspace: Workspace = Depends(get_workspace)):
+    return _guarded_file_op(
+        copy_file, workspace, body.src, body.dest, body.confirm, body.preview_token
+    )
+
+
+@router.post("/files/delete")
+def workspace_file_delete(body: DeleteFileIn, workspace: Workspace = Depends(get_workspace)):
+    return _guarded_file_op(
+        delete_file, workspace, body.path, body.confirm, body.preview_token
+    )
 
 
 @router.get("/documents/content")
