@@ -13,3 +13,4 @@ pymupdf
 google-genai
 pandas
 openpyxl
+watchdog

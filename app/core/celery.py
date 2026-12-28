@@ -8,4 +8,14 @@ celery_app = Celery(
     backend=settings.celery_result_backend,
 )
 
+celery_app.conf.update(
+    beat_schedule={
+        "periodic-reconciliation": {
+            "task": "app.tasks.jobs.periodic_reconciliation",
+            "schedule": 300.0,  # every 5 minutes — catches missed watchdog events
+        },
+    },
+    timezone="UTC",
+)
+
 import app.tasks.jobs  # noqa: E402, F401  (registers tasks with the worker)
