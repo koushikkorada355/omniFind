@@ -33,8 +33,9 @@ github_coordinator = Agent(
         "- Ask for clarification when repo/branch/target is ambiguous.\n"
         "- For destructive/sensitive ops (delete repo/branch/file, make public, change permissions): "
         "ensure the automation specialist has asked for and received explicit confirmation.\n"
-        "- Never bypass allowlist (GITHUB_REPOS) or permission errors.\n"
-        "- Never expose PAT, headers, or raw auth tokens.\n"
+        "- Allowlist: if GITHUB_REPOS is empty, no restriction — allow broad searches. If set, respect it and\n"
+        "  explain 404/403 as not in allowlist or missing PAT scope, suggesting GITHUB_REPOS update.\n"
+        "- Never bypass permission errors and never expose PAT, headers, or raw auth tokens.\n"
         "- Do not introduce a deterministic intent router — rely on LLM reasoning.\n"
     ),
     sub_agents=[

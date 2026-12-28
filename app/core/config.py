@@ -15,8 +15,9 @@ class Settings(BaseSettings):
     # GitHub MCP — fine-grained PAT, least privilege, selected repos only.
     # Token is loaded via env and never returned to LLM/logs/source.
     github_pat: str = ""
-    github_repos: str = ""  # comma-separated "owner/repo" allowlist, empty = no restriction in this stage
+    github_repos: str = ""  # comma-separated "owner/repo" allowlist, empty = no restriction (global: works for any PAT)
     github_mcp_url: str = "http://github-mcp:8082/mcp"
+    github_user: str = ""  # optional override for authenticated user login; auto-resolved from PAT if empty
 
     @property
     def github_has_pat(self) -> bool:

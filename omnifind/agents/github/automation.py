@@ -48,6 +48,12 @@ automation_agent = Agent(
         "- When confirmation needed, state exactly what will be deleted/changed and ask for 'confirm'.\n"
         "- Validate repository names (owner/repo, no slashes in repo), branch names (no spaces, valid chars).\n"
         "- Respect GitHub permissions — if 403/404, report insufficient permissions and stop, never bypass.\n"
+        "  For create_repository 403 'Resource not accessible by personal access token':\n"
+        "  This is a fine-grained PAT limitation when Repository access = 'Only select repositories'.\n"
+        "  Explain: fine-grained PATs with selected repos CANNOT create new repositories — the new repo is not in the selected list.\n"
+        "  Suggest two global fixes: (1) Regenerate fine-grained PAT with Repository access = 'All repositories' + Administration: Read and write\n"
+        "  (or Public Repositories if only public), OR (2) Use classic PAT (https://github.com/settings/tokens/new) with scope 'repo' (and 'workflow' if needed).\n"
+        "  After regenerating, update GITHUB_PAT in .env and restart github-mcp: docker compose up -d github-mcp api agent.\n"
         "- Default new repos to private unless user explicitly says public.\n"
         "- Never expose PAT or headers. Cite owner/repo, branch, and file path in results.\n"
     ),

@@ -19,6 +19,12 @@ def _redact(token: str) -> str:
 def github_status() -> dict:
     """Redacted status — safe for logs, API, and LLM context."""
     repos = settings.github_repo_list
+    # Resolve user lazily — cached after first PAT-based call
+    user = ""
+    try:
+        user = get_authenticated_user() or settings.github_user.strip()
+    except Exception:
+        user = settings.github_user.strip()
     return {
         "configured": settings.github_has_pat,
         "has_pat": settings.github_has_pat,
@@ -26,8 +32,41 @@ def github_status() -> dict:
         "repos": repos,
         "repo_count": len(repos),
         "mcp_url": settings.github_mcp_url,
+        "user": user,
         # Token itself is never included.
     }
+
+
+import functools
+
+
+@functools.lru_cache(maxsize=1)
+def get_authenticated_user() -> str:
+    """Return login for PAT (e.g. koushikkorada355) or '' if PAT missing/invalid.
+    Uses GitHub API with PAT, cached for process lifetime. Never logs PAT.
+    """
+    if settings.github_user.strip():
+        return settings.github_user.strip()
+    if not settings.github_has_pat:
+        return ""
+    try:
+        import urllib.request
+        import json
+
+        req = urllib.request.Request(
+            "https://api.github.com/user",
+            headers={
+                "Authorization": f"Bearer {settings.github_pat}",
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "OmniFind-AI",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode())
+            login = (data.get("login") or "").strip()
+            return login
+    except Exception:
+        return ""
 
 
 def github_headers() -> dict[str, str]:
