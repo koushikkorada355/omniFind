@@ -87,7 +87,9 @@ services:
 
   github-mcp:
     image: ghcr.io/github/github-mcp-server:latest
-    command: http --port 8082 --read-only --toolsets repos --log-level info
+    # Stage 1: read-only with repos; Stage 2+: enable write toolsets when PAT has write scopes.
+    # Add --read-only flag to restrict to reads (least privilege). Remove it to allow automation writes.
+    command: http --port 8082 --toolsets repos,issues,pull_requests,users,search --log-level info
     env_file:
       - .env
     environment:

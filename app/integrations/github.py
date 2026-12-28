@@ -48,3 +48,33 @@ def validate_github_config(require_pat: bool = False) -> None:
     for repo in settings.github_repo_list:
         if "/" not in repo or repo.startswith("/") or repo.endswith("/"):
             raise ValueError(f"Invalid GITHUB_REPOS entry (expected owner/repo): {repo}")
+
+
+# --- Safety validators — used by automation agent instructions and API layers ---
+
+import re
+
+_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_BRANCH_RE = re.compile(r"^[A-Za-z0-9/_\-.]+$")
+# GitHub repo name: owner/repo with chars [alnum _ . -], no spaces, exactly one slash
+
+
+def validate_repo_name(repo: str) -> None:
+    if not _REPO_RE.match(repo):
+        raise ValueError(f"Invalid repository name (expected owner/repo): {repo}")
+    if ".." in repo or repo.startswith(".") or "//" in repo:
+        raise ValueError(f"Invalid repository name: {repo}")
+
+
+def validate_branch_name(branch: str) -> None:
+    if not branch or not _BRANCH_RE.match(branch):
+        raise ValueError(f"Invalid branch name: {branch}")
+    if branch.startswith("/") or branch.endswith("/") or ".." in branch or " " in branch:
+        raise ValueError(f"Invalid branch name: {branch}")
+    if branch.endswith(".lock"):
+        raise ValueError(f"Invalid branch name: {branch}")
+
+
+def is_destructive_operation(op: str) -> bool:
+    destructive = {"delete_repo", "delete_branch", "delete_file", "make_public", "change_visibility", "remove_collaborator"}
+    return op in destructive

@@ -1,9 +1,10 @@
-"""Hierarchy: Root -> Local Coordinator -> 7 specialists."""
+"""Hierarchy: Root -> Local Coordinator (7) + GitHub Coordinator (5)."""
 
 from omnifind.agent import root_agent
+from omnifind.agents.github.coordinator import github_coordinator
 from omnifind.agents.local_coordinator import local_coordinator
 
-EXPECTED_SPECIALISTS = [
+EXPECTED_LOCAL_SPECIALISTS = [
     "file_search_agent",
     "document_agent",
     "code_agent",
@@ -13,17 +14,46 @@ EXPECTED_SPECIALISTS = [
     "automation_agent",
 ]
 
+EXPECTED_GITHUB_SPECIALISTS = [
+    "github_repository_agent",
+    "github_code_search_agent",
+    "github_issue_pr_agent",
+    "github_commit_agent",
+    "github_automation_agent",
+]
+
 
 def test_root_has_only_local_coordinator():
-    assert [a.name for a in root_agent.sub_agents] == ["local_coordinator"]
+    # Root now has two coordinators: local + github (backward compat: local still first)
+    names = [a.name for a in root_agent.sub_agents]
+    assert "local_coordinator" in names
+    assert "github_coordinator" in names
+    assert names == ["local_coordinator", "github_coordinator"]
     assert local_coordinator.name == "local_coordinator"
+    assert github_coordinator.name == "github_coordinator"
 
 
 def test_local_coordinator_has_all_specialists():
-    assert [a.name for a in local_coordinator.sub_agents] == EXPECTED_SPECIALISTS
+    assert [a.name for a in local_coordinator.sub_agents] == EXPECTED_LOCAL_SPECIALISTS
 
 
 def test_all_specialists_share_model_with_root():
     for agent in local_coordinator.sub_agents:
         assert getattr(agent, "model", None) == root_agent.model
         assert getattr(agent, "model", None)
+    for agent in github_coordinator.sub_agents:
+        assert getattr(agent, "model", None) == root_agent.model
+
+
+def test_github_coordinator_has_all_specialists():
+    assert [a.name for a in github_coordinator.sub_agents] == EXPECTED_GITHUB_SPECIALISTS
+
+
+def test_github_coordinator_delegates_via_llm():
+    # Coordinator must use LLM and not a deterministic router
+    assert getattr(github_coordinator, "model", None) == root_agent.model
+    assert "github_repository_agent" in github_coordinator.instruction
+    assert "github_code_search_agent" in github_coordinator.instruction
+    assert "github_issue_pr_agent" in github_coordinator.instruction
+    assert "github_commit_agent" in github_coordinator.instruction
+    assert "github_automation_agent" in github_coordinator.instruction
