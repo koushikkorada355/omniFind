@@ -8,7 +8,8 @@ RUN apt-get update \
     && git config --global --add safe.directory '*'
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --upgrade pip && \
+    pip install --no-cache-dir --retries 10 --timeout 120 --prefer-binary -r requirements.txt
 
 COPY omnifind ./omnifind
 COPY app ./app
