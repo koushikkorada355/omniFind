@@ -46,5 +46,35 @@ class Settings(BaseSettings):
     def drive_has_encryption(self) -> bool:
         return bool(self.drive_encryption_key.strip())
 
+    # Web Research — Tavily API
+    tavily_api_key: str = ""
+    tavily_api_base: str = "https://api.tavily.com"
+    tavily_search_depth: str = "basic"  # basic | advanced
+    tavily_max_results: int = 5
+    tavily_include_answer: bool = False
+
+    @property
+    def tavily_has_key(self) -> bool:
+        return bool(self.tavily_api_key.strip())
+
+    # Telegram Personal Account — MTProto via Telethon
+    telegram_api_id: str = ""
+    telegram_api_hash: str = ""
+    telegram_session_encryption_key: str = ""
+    telegram_session_path: str = "/tmp/omnifind_telegram.session"
+    telegram_encrypted_session_path: str = "/tmp/omnifind_telegram.session.enc"
+    telegram_mcp_url: str = "http://telegram-mcp:8084/mcp"
+    telegram_download_dir: str = "/tmp/omnifind_telegram_downloads"
+    telegram_rate_limit_delay: float = 1.0
+    telegram_max_file_size_mb: int = 100
+
+    @property
+    def telegram_has_credentials(self) -> bool:
+        return bool(self.telegram_api_id.strip() and self.telegram_api_hash.strip())
+
+    @property
+    def telegram_has_encryption(self) -> bool:
+        return bool(self.telegram_session_encryption_key.strip())
+
 
 settings = Settings()

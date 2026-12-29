@@ -89,6 +89,17 @@ services:
       - ./app:/app/app
       - ./workspace:/workspace  # rw: file management (guarded by Workspace + approval flow)
 
+  telegram-mcp:
+    build: .
+    command: python -m app.mcp.telegram_server
+    ports:
+      - "8084:8084"
+    env_file:
+      - .env
+    volumes:
+      - ./app:/app/app
+    restart: unless-stopped
+
   github-mcp:
     image: ghcr.io/github/github-mcp-server:latest
     # Stage 1: read-only with repos; Stage 2+: enable write toolsets when PAT has write scopes.
