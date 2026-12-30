@@ -367,6 +367,91 @@ def suggest_organization_tool() -> dict:
 
 
 @mcp.tool()
+def gmail_hybrid_search(query: str, limit: int = 10, sender: str | None = None) -> dict:
+    """Indexed Gmail hybrid search (keyword+semantic pgvector). For content Q&A; live ops use official Gmail MCP."""
+    init_db()
+    from app.models.gmail import GmailConnection
+
+    with SessionLocal() as session:
+        conn = session.query(GmailConnection).first()
+        if conn is None:
+            return _error("NOT_CONNECTED", "Gmail not connected — complete /gmail/auth/url flow first")
+        try:
+            from app.services.gmail_search import hybrid_search_gmail
+
+            results = hybrid_search_gmail(session, conn.user_id, query, get_embedding_provider(), limit, sender=sender)
+        except Exception as exc:
+            return _error("SEARCH_FAILED", str(exc)[:500])
+    return {"query": query, "count": len(results), "results": results}
+
+
+@mcp.tool()
+def gmail_find_attachments(query: str = "", limit: int = 10) -> dict:
+    """Find indexed Gmail attachments (metadata + linked message/thread)."""
+    init_db()
+    from app.models.gmail import GmailAttachment, GmailConnection, GmailMessage
+
+    with SessionLocal() as session:
+        conn = session.query(GmailConnection).first()
+        if conn is None:
+            return _error("NOT_CONNECTED", "Gmail not connected")
+        q = session.query(GmailAttachment, GmailMessage).join(GmailMessage, GmailAttachment.message_pk == GmailMessage.id).filter(GmailMessage.user_id == conn.user_id)
+        if query:
+            q = q.filter(GmailAttachment.filename.ilike(f"%{query}%"))
+        rows = q.order_by(GmailMessage.received_at.desc()).limit(limit).all()
+        return {"count": len(rows), "attachments": [
+            {"filename": a.filename, "mime_type": a.mime_type, "size_bytes": a.size_bytes,
+             "extraction_status": a.extraction_status, "message_id": m.message_id, "thread_id": m.thread_id, "subject": m.subject}
+            for a, m in rows]}
+
+
+@mcp.tool()
+def gmail_prepare_send(to: str, subject: str, body: str) -> dict:
+    """Preview a send (Undo-Send path). Returns preview_token; nothing is sent."""
+    import hashlib
+    import json as _json
+
+    op = {"op": "gmail_send", "to": to, "subject": subject, "body_sha": hashlib.sha256(body.encode()).hexdigest()}
+    token = hashlib.sha256(_json.dumps(op, sort_keys=True).encode()).hexdigest()[:16]
+    return {"preview": True, "requires_confirmation": True, "to": to, "subject": subject,
+            "body_preview": body[:500], "preview_token": token, "undo_window_seconds": settings.gmail_undo_send_seconds}
+
+
+@mcp.tool()
+def gmail_schedule_send(to: str, subject: str, body: str, preview_token: str) -> dict:
+    """Schedule send after undo window (confirm with token from gmail_prepare_send). Cancellable via gmail_cancel_send(task_id)."""
+    import hashlib
+    import json as _json
+
+    from app.models.gmail import GmailConnection
+
+    op = {"op": "gmail_send", "to": to, "subject": subject, "body_sha": hashlib.sha256(body.encode()).hexdigest()}
+    expected = hashlib.sha256(_json.dumps(op, sort_keys=True).encode()).hexdigest()[:16]
+    if preview_token != expected:
+        return _error("PREVIEW_MISMATCH", "preview_token does not match — call gmail_prepare_send again")
+    init_db()
+    with SessionLocal() as session:
+        conn = session.query(GmailConnection).first()
+        if conn is None:
+            return _error("NOT_CONNECTED", "Gmail not connected")
+        user_id = conn.user_id
+    from app.tasks.gmail_jobs import send_gmail_with_undo_task
+
+    task = send_gmail_with_undo_task.apply_async(args=[user_id, to, subject, body], countdown=settings.gmail_undo_send_seconds)
+    return {"scheduled": True, "task_id": task.id, "undo_window_seconds": settings.gmail_undo_send_seconds,
+            "note": "Cancel with gmail_cancel_send(task_id) before the window expires. After execution the email is delivered and cannot be recalled."}
+
+
+@mcp.tool()
+def gmail_cancel_send(task_id: str) -> dict:
+    """Cancel a scheduled (not yet executed) Undo-Send."""
+    from app.core.celery import celery_app
+
+    celery_app.control.revoke(task_id)
+    return {"cancelled": True, "task_id": task_id}
+
+
+@mcp.tool()
 def drive_hybrid_search(query: str, limit: int = 10) -> dict:
     """Indexed Drive hybrid search (keyword + semantic via pgvector) — for content Q&A. Cites drive_id/name/chunk."""
     init_db()

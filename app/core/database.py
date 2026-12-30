@@ -11,11 +11,13 @@ def init_db() -> None:
     """Create tables if missing. Schema changes later go through migrations."""
     from app.models import Base as LocalBase
     from app.models.drive import Base as DriveBase
+    from app.models.gmail import Base as GmailBase
 
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     LocalBase.metadata.create_all(engine)
     DriveBase.metadata.create_all(engine)
+    GmailBase.metadata.create_all(engine)
     # Lightweight column additions until Alembic is introduced.
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE indexing_jobs ADD COLUMN IF NOT EXISTS moved_files INTEGER DEFAULT 0"))

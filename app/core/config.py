@@ -48,6 +48,36 @@ class Settings(BaseSettings):
     def drive_has_encryption(self) -> bool:
         return bool(self.drive_encryption_key.strip())
 
+    # Gmail — OAuth 2.0 + official Gmail MCP (https://gmailmcp.googleapis.com/mcp/v1) + indexing
+    # Reuses the same Google Cloud project/client as Drive when GMAIL_* are empty
+    # (client must have BOTH redirect URIs registered and "Use for AI agent" checked).
+    gmail_client_id: str = ""
+    gmail_client_secret: str = ""
+    gmail_redirect_uri: str = "http://localhost:8001/gmail/auth/callback"
+    gmail_mcp_url: str = "https://gmailmcp.googleapis.com/mcp/v1"
+    gmail_encryption_key: str = ""  # Fernet; falls back to drive_encryption_key if empty
+    gmail_pubsub_topic: str = ""  # projects/<project>/topics/<topic> for Gmail watch
+    gmail_undo_send_seconds: int = 30
+    gmail_max_attachment_mb: int = 25
+    gmail_sync_interval_seconds: int = 300
+    gmail_history_page_size: int = 100
+
+    @property
+    def gmail_effective_client_id(self) -> str:
+        return self.gmail_client_id.strip() or self.google_client_id.strip()
+
+    @property
+    def gmail_effective_client_secret(self) -> str:
+        return self.gmail_client_secret.strip() or self.google_client_secret.strip()
+
+    @property
+    def gmail_has_oauth(self) -> bool:
+        return bool(self.gmail_effective_client_id and self.gmail_effective_client_secret)
+
+    @property
+    def gmail_effective_encryption_key(self) -> str:
+        return self.gmail_encryption_key.strip() or self.drive_encryption_key.strip()
+
     # Web Research — Tavily API
     tavily_api_key: str = ""
     tavily_api_base: str = "https://api.tavily.com"

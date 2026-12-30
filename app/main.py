@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import drive, drive_search, github, health, indexing, search, system, tasks, telegram, workspace
+from app.api.routes import drive, drive_search, github, gmail, health, indexing, search, system, tasks, telegram, workspace
 from app.core.database import init_db
 
 
@@ -29,3 +29,4 @@ app.include_router(github.router)
 app.include_router(drive.router)
 app.include_router(drive_search.router)
 app.include_router(telegram.router)
+app.include_router(gmail.router)
