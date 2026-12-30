@@ -137,11 +137,24 @@ async def _get_client():
     return await get_client()
 
 
+async def _require_authorized(client) -> dict | None:
+    """Return error dict if not authorized, else None. Used before any data operation."""
+    try:
+        if not await client.is_user_authorized():
+            return _error("NOT_AUTHORIZED", "Telegram not authorized — complete POST /integrations/telegram/auth/start then /auth/complete (Swagger) before using Telegram tools")
+    except Exception as exc:
+        return _error("NOT_AUTHORIZED", f"Telegram authorization check failed: {str(exc)[:300]}")
+    return None
+
+
 # ── A. Chat management ──
 
 async def list_conversations(limit: int = 20, offset: int = 0) -> dict:
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         dialogs = await client.get_dialogs(limit=limit, offset_date=None, offset_id=0, offset_peer=None)
         # paginate manually via offset
         dialogs = dialogs[offset : offset + limit] if offset else dialogs[:limit]
@@ -159,6 +172,9 @@ async def search_conversations_by_name(query: str, limit: int = 20) -> dict:
         return _error("INVALID_QUERY", "query must be non-empty")
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         dialogs = await client.get_dialogs(limit=100)
         q = query.lower()
         matched = []
@@ -179,8 +195,13 @@ async def search_conversations_by_name(query: str, limit: int = 20) -> dict:
 
 
 async def get_chat_details(chat_id: str) -> dict:
+    if not chat_id or str(chat_id).strip() in ("", "None"):
+        return _error("INVALID_CHAT", "chat_id must be a valid Telegram chat ID or username — search via telegram_search_chats first")
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
         entity = await resolve_entity(client, chat_id)
@@ -199,8 +220,13 @@ async def get_chat_details(chat_id: str) -> dict:
 
 
 async def get_group_members(chat_id: str, limit: int = 50) -> dict:
+    if not chat_id or str(chat_id).strip() in ("", "None"):
+        return _error("INVALID_CHAT", "chat_id required")
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
         entity = await resolve_entity(client, chat_id)
@@ -224,8 +250,13 @@ async def get_group_members(chat_id: str, limit: int = 50) -> dict:
 
 
 async def get_conversation_history(chat_id: str, limit: int = 20, offset_id: int = 0) -> dict:
+    if not chat_id or str(chat_id).strip() in ("", "None"):
+        return _error("INVALID_CHAT", "chat_id required — search chats first to get a valid ID")
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity, with_rate_limit
 
         entity = await resolve_entity(client, chat_id)
@@ -246,10 +277,15 @@ async def search_messages(query: str, chat_id: str | None = None, limit: int = 2
         return _error("INVALID_QUERY", "query must be non-empty")
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity, with_rate_limit
 
         entity = None
         if chat_id:
+            if str(chat_id).strip() in ("", "None"):
+                return _error("INVALID_CHAT", "chat_id is invalid (None) — search chats first")
             entity = await resolve_entity(client, chat_id)
         # Use Telethon search: get_messages with search filter
         messages = await with_rate_limit(client.get_messages(entity, limit=limit, search=query))
@@ -264,8 +300,13 @@ async def search_messages(query: str, chat_id: str | None = None, limit: int = 2
 
 
 async def get_message(chat_id: str, message_id: int) -> dict:
+    if not chat_id or str(chat_id).strip() in ("", "None"):
+        return _error("INVALID_CHAT", "chat_id required")
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
         entity = await resolve_entity(client, chat_id)
@@ -287,8 +328,13 @@ async def get_recent_messages(chat_id: str, limit: int = 20) -> dict:
 
 
 async def get_surrounding_context(chat_id: str, message_id: int, before: int = 5, after: int = 5) -> dict:
+    if not chat_id or str(chat_id).strip() in ("", "None"):
+        return _error("INVALID_CHAT", "chat_id required")
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
         entity = await resolve_entity(client, chat_id)
@@ -347,8 +393,13 @@ async def search_messages_by_date(chat_id: str | None = None, start_date: str | 
             return _error("INVALID_DATE", "start_date must be before end_date")
 
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
+        if chat_id and str(chat_id).strip() in ("", "None"):
+            return _error("INVALID_CHAT", "chat_id is None")
         entity = await resolve_entity(client, chat_id) if chat_id else None
         # Fetch recent and filter by date (Telethon has offset_date)
         messages = await client.get_messages(entity, limit=limit * 3, offset_date=end if end else None)
@@ -382,7 +433,9 @@ async def search_messages_by_date(chat_id: str | None = None, start_date: str | 
 async def list_contacts(limit: int = 50) -> dict:
     try:
         client = await _get_client()
-        # Telethon: get contacts via GetContactsRequest
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from telethon.tl.functions.contacts import GetContactsRequest
 
         result = await client(GetContactsRequest(hash=0))
@@ -390,14 +443,14 @@ async def list_contacts(limit: int = 50) -> dict:
         contacts = [_safe_contact(u) for u in users[:limit]]
         return {"count": len(contacts), "contacts": contacts}
     except Exception as exc:
-        # Fallback: try via get_contacts alternative
-        try:
-            client2 = await _get_client()
-            contacts_raw = await client2.get_contacts()
-            contacts = [_safe_contact(c) for c in contacts_raw[:limit]]
-            return {"count": len(contacts), "contacts": contacts}
-        except Exception as exc2:
-            return _error("TELEGRAM_ERROR", str(exc2)[:500])
+        # Do not call non-existent get_contacts — surface real error with hint
+        msg = str(exc)[:500]
+        if "get_contacts" in msg:
+            msg = "Contact listing failed via GetContactsRequest. " + msg
+        # If not authorized, map to NOT_AUTHORIZED for clearer MCP error
+        if "NOT_AUTHORIZED" in msg or "authorized" in msg.lower():
+            return _error("NOT_AUTHORIZED", msg)
+        return _error("TELEGRAM_ERROR", msg)
 
 
 async def search_contacts(query: str, limit: int = 20) -> dict:
@@ -420,8 +473,13 @@ async def search_contacts(query: str, limit: int = 20) -> dict:
 
 
 async def get_contact_info(contact_id: str) -> dict:
+    if not contact_id or str(contact_id).strip() in ("", "None"):
+        return _error("INVALID_CONTACT", "contact_id required")
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
         entity = await resolve_entity(client, contact_id)
@@ -444,8 +502,14 @@ async def get_contact_info(contact_id: str) -> dict:
 # ── D. Files and media ──
 
 async def _search_media(chat_id: str | None, filter_type: str, limit: int = 20) -> dict:
+    # Normalize chat_id: treat "None" string as None (global search)
+    if isinstance(chat_id, str) and chat_id.strip() in ("", "None", "null"):
+        chat_id = None
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
         from telethon.tl.types import InputMessagesFilterDocument, InputMessagesFilterPhotos, InputMessagesFilterPhotoVideo, InputMessagesFilterVideo
 
@@ -456,7 +520,9 @@ async def _search_media(chat_id: str | None, filter_type: str, limit: int = 20) 
             "video": InputMessagesFilterVideo(),
         }
         mf = filter_map.get(filter_type, InputMessagesFilterDocument())
-        entity = await resolve_entity(client, chat_id) if chat_id else None
+        entity = None
+        if chat_id:
+            entity = await resolve_entity(client, chat_id)
         msgs = await client.get_messages(entity, limit=limit, filter=mf)
         if not isinstance(msgs, list):
             msgs = [msgs] if msgs else []
@@ -510,6 +576,9 @@ async def download_media(chat_id: str, message_id: int, confirm: bool = False, p
 
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
         entity = await resolve_entity(client, chat_id)
@@ -560,6 +629,9 @@ async def send_text_message(chat_id: str, text: str, confirm: bool = False, prev
 
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity, with_rate_limit
 
         entity = await resolve_entity(client, chat_id)
@@ -583,6 +655,9 @@ async def reply_to_message(chat_id: str, message_id: int, text: str, confirm: bo
 
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity, with_rate_limit
 
         entity = await resolve_entity(client, chat_id)
@@ -606,6 +681,9 @@ async def edit_message(chat_id: str, message_id: int, new_text: str, confirm: bo
 
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
         entity = await resolve_entity(client, chat_id)
@@ -637,6 +715,9 @@ async def delete_messages(chat_id: str, message_ids: list[int], confirm: bool = 
 
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity
 
         entity = await resolve_entity(client, chat_id)
@@ -661,6 +742,9 @@ async def forward_messages(from_chat_id: str, to_chat_id: str, message_ids: list
 
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         from app.integrations.telegram_client import resolve_entity, with_rate_limit
 
         from_entity = await resolve_entity(client, from_chat_id)
@@ -743,6 +827,9 @@ async def manage_connection_recovery() -> dict:
 async def get_conversation_counts() -> dict:
     try:
         client = await _get_client()
+        auth_err = await _require_authorized(client)
+        if auth_err:
+            return auth_err
         dialogs = await client.get_dialogs(limit=1000)
         total = len(dialogs)
         unread = sum(getattr(d, "unread_count", 0) for d in dialogs)

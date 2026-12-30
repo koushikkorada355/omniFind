@@ -46,45 +46,91 @@ def get_session_paths() -> tuple[Path, Path]:
 
 
 def encrypt_session_file() -> bool:
-    """Encrypt .session -> .session.enc and remove plaintext. Returns True if encrypted."""
+    """Encrypt .session -> .session.enc and keep plaintext for active client."""
     sess, enc = get_session_paths()
     if not sess.exists():
-        return False
+        # Try legacy path
+        legacy = Path("/tmp/omnifind_telegram.session")
+        if legacy.exists():
+            sess = legacy
+        else:
+            return False
     try:
         data = sess.read_bytes()
         if not data:
             return False
+        _ensure_parent(enc)
         token = _fernet().encrypt(data)
         enc.write_bytes(token)
-        # Securely remove plaintext? Just unlink for now (SQLite file)
-        # Keep plaintext for active client; encryption is for persistence across restarts
-        # We keep both: plaintext for Telethon, encrypted for backup/restore
-        # Do not log data length in prod? size is not sensitive
-        log.info("Telegram session encrypted to %s", enc)
+        # Also mirror to legacy for backward compat if using /data path
+        try:
+            legacy_enc = Path("/tmp/omnifind_telegram.session.enc")
+            if str(enc) != str(legacy_enc):
+                legacy_enc.parent.mkdir(parents=True, exist_ok=True)
+                legacy_enc.write_bytes(token)
+        except Exception:
+            pass
+        log.info("Telegram session encrypted to %s (size %d)", enc, len(data))
         return True
     except Exception as exc:
         log.error("Failed to encrypt Telegram session: %s", type(exc).__name__)
         return False
 
 
+def _ensure_parent(p: Path) -> None:
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
+
 def decrypt_session_file() -> bool:
-    """Decrypt .session.enc -> .session if encrypted exists and plaintext missing or stale.
+    """Decrypt .session.enc -> .session.
+
+    Always decrypt if enc exists and differs from plaintext (handles shared-volume
+    case where API wrote new auth after MCP started with stale empty .session).
     Returns True if decrypted/written.
     """
     sess, enc = get_session_paths()
+    # Also check legacy /tmp path for migration (if user used old default)
+    legacy_sess = Path("/tmp/omnifind_telegram.session")
+    legacy_enc = Path("/tmp/omnifind_telegram.session.enc")
+    # If configured paths don't exist but legacy does, use legacy enc but write to configured sess
+    if not enc.exists() and legacy_enc.exists():
+        enc = legacy_enc
+        # keep sess as configured path (migration to /data/telegram)
     if not enc.exists():
         return False
-    if sess.exists() and sess.stat().st_size > 0:
-        # Already have plaintext — assume valid, don't overwrite
-        return False
+    # If legacy enc was used, ensure we migrate decrypted data to both locations
+    migrated_from_legacy = (str(enc) == str(legacy_enc))
     try:
+        _ensure_parent(sess)
         token = enc.read_bytes()
         data = _fernet().decrypt(token)
+        # If plaintext exists, compare; overwrite if different or if plaintext is much smaller (unauthenticated)
+        if sess.exists():
+            try:
+                existing = sess.read_bytes()
+                if existing == data:
+                    return False  # already identical
+                # If existing is empty/small and encrypted is larger, overwrite
+                # Also if enc mtime newer than sess mtime, overwrite
+                try:
+                    if enc.stat().st_mtime > sess.stat().st_mtime:
+                        pass  # newer, overwrite
+                    elif len(existing) == 0:
+                        pass
+                    elif existing != data:
+                        # Different content — overwrite to sync shared volume
+                        pass
+                except Exception:
+                    pass
+            except Exception:
+                pass
         sess.write_bytes(data)
-        log.info("Telegram session decrypted from %s", enc)
+        log.info("Telegram session decrypted from %s (size %d)", enc, len(data))
         return True
     except InvalidToken:
-        log.error("Invalid TELEGRAM_SESSION_ENCRYPTION_KEY or corrupted session — cannot decrypt")
+        log.error("Invalid TELEGRAM_SESSION_ENCRYPTION_KEY or corrupted session — cannot decrypt (key mismatch?)")
         return False
     except Exception as exc:
         log.error("Failed to decrypt Telegram session: %s", type(exc).__name__)
@@ -93,7 +139,12 @@ def decrypt_session_file() -> bool:
 
 def has_persisted_session() -> bool:
     sess, enc = get_session_paths()
-    return sess.exists() or enc.exists()
+    if sess.exists() or enc.exists():
+        return True
+    # legacy fallback
+    if Path("/tmp/omnifind_telegram.session").exists() or Path("/tmp/omnifind_telegram.session.enc").exists():
+        return True
+    return False
 
 
 def clear_session_files() -> None:

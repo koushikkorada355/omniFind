@@ -19,11 +19,13 @@ class Settings(BaseSettings):
     github_mcp_url: str = "http://github-mcp:8082/mcp"
     github_user: str = ""  # optional override for authenticated user login; auto-resolved from PAT if empty
 
-    # Google Drive — OAuth 2.0 + MCP + indexing
+    # Google Drive — OAuth 2.0 + MCP + indexing (official remote MCP)
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8001/drive/auth/callback"
-    google_drive_mcp_url: str = "http://drive-mcp:8083/mcp"
+    # Official Google Drive MCP — https://drivemcp.googleapis.com/mcp/v1 (requires OAuth client marked "Use for AI agent" + drive.readonly + drive.file)
+    # For local dev without internet, fallback to shared local MCP http://mcp:8002/mcp is still available via code path
+    google_drive_mcp_url: str = "https://drivemcp.googleapis.com/mcp/v1"
     drive_encryption_key: str = ""  # Fernet 32-byte base64; generate via: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
     drive_sync_interval_seconds: int = 300
     drive_chunk_size: int = 10
@@ -61,10 +63,12 @@ class Settings(BaseSettings):
     telegram_api_id: str = ""
     telegram_api_hash: str = ""
     telegram_session_encryption_key: str = ""
-    telegram_session_path: str = "/tmp/omnifind_telegram.session"
-    telegram_encrypted_session_path: str = "/tmp/omnifind_telegram.session.enc"
+    # Shared path: mounted via Docker volume telegram_sessions -> /data/telegram
+    # Env override allowed for local dev without Docker
+    telegram_session_path: str = "/data/telegram/omnifind_telegram.session"
+    telegram_encrypted_session_path: str = "/data/telegram/omnifind_telegram.session.enc"
     telegram_mcp_url: str = "http://telegram-mcp:8084/mcp"
-    telegram_download_dir: str = "/tmp/omnifind_telegram_downloads"
+    telegram_download_dir: str = "/data/telegram/downloads"
     telegram_rate_limit_delay: float = 1.0
     telegram_max_file_size_mb: int = 100
 

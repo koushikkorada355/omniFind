@@ -51,7 +51,9 @@ def test_drive_webhook_ack():
 
 
 def test_drive_scopes_least_privilege():
+    # Official Drive MCP requires drive.readonly + drive.file (least privilege for search + file ops)
     assert "https://www.googleapis.com/auth/drive.readonly" in SCOPES
-    assert "https://www.googleapis.com/auth/drive.metadata.readonly" in SCOPES
-    # No write scopes in stage1
-    assert all("readonly" in s or s == "openid" or "userinfo.email" in s for s in SCOPES)
+    assert "https://www.googleapis.com/auth/drive.file" in SCOPES
+    # No broad drive scope (full)
+    assert "https://www.googleapis.com/auth/drive" not in [s for s in SCOPES if s != "https://www.googleapis.com/auth/drive.readonly" and s != "https://www.googleapis.com/auth/drive.file"]
+    assert all("drive" in s or s == "openid" or "userinfo.email" in s for s in SCOPES if "googleapis" in s)

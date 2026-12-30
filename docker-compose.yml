@@ -2,14 +2,12 @@ services:
   agent:
     build:
       context: .
-      network: host
     ports:
       - "8000:8000"
     env_file:
       - .env
-    environment:
-      MCP_SERVER_URL: ${MCP_SERVER_URL:-http://mcp:8002/mcp}
     volumes:
+      - ./app:/app/app
       - ./omnifind:/app/omnifind
     depends_on:
       mcp:
@@ -18,7 +16,6 @@ services:
   api:
     build:
       context: .
-      network: host
     command: uvicorn app.main:app --host 0.0.0.0 --port 8001
     ports:
       - "8001:8001"
@@ -29,6 +26,7 @@ services:
       - ./omnifind:/app/omnifind
       - ./tests:/app/tests
       - ./workspace:/workspace  # rw: file management (guarded by Workspace + approval flow)
+      - telegram_sessions:/data/telegram
     depends_on:
       db:
         condition: service_healthy
@@ -98,6 +96,7 @@ services:
       - .env
     volumes:
       - ./app:/app/app
+      - telegram_sessions:/data/telegram
     restart: unless-stopped
 
   github-mcp:
@@ -113,21 +112,6 @@ services:
       - "8030:8082"
     # No volumes — isolated from workspace, least privilege
     restart: unless-stopped
-
-  drive-mcp:
-    image: ghcr.io/modelcontextprotocol/server-gdrive:latest
-    # Official Drive MCP — requires Google OAuth; if image not available, falls back to no-op
-    command: --help
-    env_file:
-      - .env
-    environment:
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GDRIVE_CREDENTIALS_PATH: /tmp/gdrive-credentials.json
-    ports:
-      - "8031:8083"
-    restart: unless-stopped
-    profiles: ["drive"]
 
   redis:
     image: redis:7-alpine
@@ -158,3 +142,4 @@ services:
 
 volumes:
   pgdata:
+  telegram_sessions:

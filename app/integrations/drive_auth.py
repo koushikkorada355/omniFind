@@ -15,8 +15,10 @@ from app.core.config import settings
 SCOPES = [
     "openid",
     "https://www.googleapis.com/auth/userinfo.email",
+    # Official Drive MCP requires drive.readonly + drive.file (for create/update/share/trash)
+    # Previous custom used drive.metadata.readonly — retained drive.readonly for search/read
     "https://www.googleapis.com/auth/drive.readonly",
-    "https://www.googleapis.com/auth/drive.metadata.readonly",
+    "https://www.googleapis.com/auth/drive.file",
 ]
 
 

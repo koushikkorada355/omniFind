@@ -31,16 +31,27 @@ def _get_drive_service(user_id: str):
         if not conn:
             raise ValueError(f"No Drive connection for user {user_id}")
         refresh = decrypt_token(conn.encrypted_refresh_token)
+    # Use stored scopes for backward compat (old tokens may be readonly only)
+    stored_scopes = None
+    try:
+        # Re-query to get scopes inside same session before close
+        with SessionLocal() as _s:
+            _conn = _s.query(DriveConnection).filter_by(user_id=user_id).one_or_none()
+            if _conn and _conn.scopes:
+                stored_scopes = [s for s in _conn.scopes.split() if s]
+    except Exception:
+        stored_scopes = None
+    scopes = stored_scopes if stored_scopes else [
+        "https://www.googleapis.com/auth/drive.readonly",
+        "https://www.googleapis.com/auth/drive.file",
+    ]
     creds = Credentials(
         None,
         refresh_token=refresh,
         client_id=settings.google_client_id,
         client_secret=settings.google_client_secret,
         token_uri="https://oauth2.googleapis.com/token",
-        scopes=[
-            "https://www.googleapis.com/auth/drive.readonly",
-            "https://www.googleapis.com/auth/drive.metadata.readonly",
-        ],
+        scopes=scopes,
     )
     # Refresh is lazy — googleapiclient will refresh on first call via creds.refresh
     return build("drive", "v3", credentials=creds, cache_discovery=False)

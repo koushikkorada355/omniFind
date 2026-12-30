@@ -32,21 +32,47 @@ def _redact(msg: str) -> str:
 
 
 async def get_client():
-    """Return connected Telethon client (creates & connects if needed). Thread-safe."""
+    """Return connected Telethon client (creates & connects if needed). Thread-safe.
+
+    Correctly reloads shared encrypted session: if existing client is not authorized,
+    it is closed and the latest encrypted session is decrypted before creating a new
+    client. This fixes the API-vs-MCP isolation where MCP started with an empty session.
+    """
     global _client, _connected
     async with _lock:
-        if _client is not None and _connected:
+        if _client is not None:
             try:
-                if await _client.is_user_authorized():
-                    return _client
+                # Check if still usable and authorized
+                if _connected:
+                    try:
+                        if await _client.is_user_authorized():
+                            return _client
+                    except Exception:
+                        pass
+                # Not authorized or not connected — stale, close and recreate
+                try:
+                    await _client.disconnect()
+                except Exception:
+                    pass
+                _client = None
+                _connected = False
+                # Try to refresh from shared encrypted volume (API may have just authorized)
+                decrypt_session_file()
             except Exception:
+                _client = None
                 _connected = False
 
         if not settings.telegram_has_credentials:
             raise RuntimeError("Telegram credentials not configured — set TELEGRAM_API_ID / TELEGRAM_API_HASH")
 
-        # Restore session if needed
+        # Restore session if needed (covers first start and post-auth refresh)
         decrypt_session_file()
+        # Ensure parent dir exists for Telethon sqlite
+        try:
+            Path(settings.telegram_session_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(settings.telegram_download_dir).mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
 
         try:
             from telethon import TelegramClient
@@ -56,10 +82,6 @@ async def get_client():
         api_id = int(settings.telegram_api_id.strip())
         api_hash = settings.telegram_api_hash.strip()
         session_path = settings.telegram_session_path
-        # Telethon expects path without extension? We use full path sans .session sqlite suffix handling
-        # Use string path; Telethon will create .session file
-        # Strip .session extension for Telethon's session name logic? Telethon uses given string as file base
-        # If path ends with .session, Telethon will use exactly that file
         if session_path.endswith(".session"):
             session_name = session_path[: -len(".session")]
         else:
@@ -149,13 +171,23 @@ async def with_rate_limit(coro):
 
 
 # Helpers for safe entity resolution
-async def resolve_entity(client, identifier: str | int):
+async def resolve_entity(client, identifier: str | int | None):
     """Resolve chat/contact identifier to Telethon entity. Handles int and username/phone."""
+    if identifier is None or (isinstance(identifier, str) and not identifier.strip()) or identifier == "None":
+        raise ValueError("Invalid chat identifier: empty or None — identify chat via telegram_search_chats first")
     try:
+        # Numeric ID (including negative for groups)
         if isinstance(identifier, int) or (isinstance(identifier, str) and identifier.lstrip("-").isdigit()):
-            return await client.get_entity(int(identifier))
-        # username or phone
-        return await client.get_entity(identifier)
+            try:
+                return await client.get_entity(int(identifier))
+            except Exception:
+                # Fallback: try as string (peer may need exact type)
+                return await client.get_entity(int(identifier))
+        # username or phone — strip @
+        ident = str(identifier).strip()
+        if ident.startswith("@"):
+            ident = ident[1:]
+        return await client.get_entity(ident)
     except Exception as exc:
         raise ValueError(f"Cannot resolve entity {identifier}: {_redact(str(exc))}") from exc
 

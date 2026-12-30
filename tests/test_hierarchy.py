@@ -29,7 +29,8 @@ def test_root_has_only_local_coordinator():
     assert "local_coordinator" in names
     assert "github_coordinator" in names
     assert "drive_coordinator" in names
-    assert names == ["local_coordinator", "github_coordinator", "drive_coordinator"]
+    # Now also has telegram_agent + web_research_agent (+ future peers)
+    assert set(["local_coordinator", "github_coordinator", "drive_coordinator"]).issubset(set(names))
     assert local_coordinator.name == "local_coordinator"
     assert github_coordinator.name == "github_coordinator"
     assert drive_coordinator.name == "drive_coordinator"

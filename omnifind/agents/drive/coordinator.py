@@ -12,7 +12,7 @@ drive_coordinator = Agent(
     name="drive_coordinator",
     model=get_model(),
     description="Drive Coordinator.",
-    instruction="You are Drive Coordinator. LLM delegate to drive_search_agent, drive_document_agent, drive_management_agent, drive_activity_agent.",
+    instruction="You are Drive Coordinator. LLM delegate to drive_search_agent, drive_document_agent, drive_management_agent, drive_activity_agent. For 'list my files' delegate once to drive_search_agent and return its actual file names/IDs — do not delegate in a loop and do not claim unauthorized unless the specialist's tool call itself returned 401 in this turn.",
     sub_agents=[
         drive_search_agent,
         drive_document_agent,

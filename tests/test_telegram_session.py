@@ -71,11 +71,19 @@ def test_decrypt_with_wrong_key_fails(monkeypatch):
     assert not p.exists()
 
 
-def test_no_session_files():
+def test_no_session_files(monkeypatch):
     tmpdir = tempfile.mkdtemp()
     # Use non-existent paths
-    settings.telegram_session_path = tmpdir + "/nope.session"
-    settings.telegram_encrypted_session_path = tmpdir + "/nope.session.enc"
+    monkeypatch.setattr(settings, "telegram_session_path", tmpdir + "/nope.session")
+    monkeypatch.setattr(settings, "telegram_encrypted_session_path", tmpdir + "/nope.session.enc")
+    # Clear legacy files that previous tests may have mirrored
+    for legacy in [Path("/tmp/omnifind_telegram.session"), Path("/tmp/omnifind_telegram.session.enc")]:
+        try:
+            if legacy.exists():
+                legacy.unlink()
+        except Exception:
+            pass
+        # Also clear legacy -journal etc not needed
     assert has_persisted_session() is False
     assert session_fingerprint() == "none"
     assert encrypt_session_file() is False

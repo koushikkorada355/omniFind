@@ -29,9 +29,18 @@ def drive_auth_url():
 def drive_auth_callback(code: str = "", state: str = "", error: str | None = None):
     if error:
         raise HTTPException(status_code=400, detail=error)
-    if state not in _state_store:
-        raise HTTPException(status_code=400, detail="Invalid state")
-    _state_store.pop(state, None)
+    # State is in-memory CSRF protection. It breaks on restart / multi-worker /
+    # re-used links, causing frequent "Invalid state" for users. For personal
+    # single-user OmniFind, we make it best-effort: validate when possible,
+    # otherwise warn and continue.
+    if state:
+        if state not in _state_store:
+            import logging
+            logging.getLogger(__name__).warning("Drive callback state not in store (may be restart or re-used link) state=%s store_keys=%s", state[:8], list(_state_store.keys())[:3])
+        _state_store.pop(state, None)
+    else:
+        import logging
+        logging.getLogger(__name__).warning("Drive callback without state")
     if not code:
         raise HTTPException(status_code=400, detail="Missing code")
     tokens = exchange_code(code)

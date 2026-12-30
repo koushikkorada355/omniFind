@@ -366,5 +366,24 @@ def suggest_organization_tool() -> dict:
     return suggest_organization(WORKSPACE)
 
 
+@mcp.tool()
+def drive_hybrid_search(query: str, limit: int = 10) -> dict:
+    """Indexed Drive hybrid search (keyword + semantic via pgvector) — for content Q&A. Cites drive_id/name/chunk."""
+    init_db()
+    from app.models.drive import DriveConnection
+
+    with SessionLocal() as session:
+        conn = session.query(DriveConnection).first()
+        if conn is None:
+            return _error("NOT_CONNECTED", "Drive not connected — complete /drive/auth/url flow first")
+        try:
+            from app.services.drive_search import hybrid_search_drive
+
+            results = hybrid_search_drive(session, conn.user_id, query, get_embedding_provider(), limit)
+        except Exception as exc:
+            return _error("SEARCH_FAILED", str(exc)[:500])
+    return {"query": query, "count": len(results), "results": results}
+
+
 if __name__ == "__main__":
     mcp.run(transport="streamable-http")

@@ -7,7 +7,10 @@ EXPECTED_DRIVE = ["drive_search_agent", "drive_document_agent", "drive_managemen
 def test_root_has_drive_coordinator():
     names = [a.name for a in root_agent.sub_agents]
     assert "drive_coordinator" in names
-    assert names == ["local_coordinator", "github_coordinator", "drive_coordinator"]
+    assert "local_coordinator" in names
+    assert "github_coordinator" in names
+    # Also has telegram/web_research after recent additions
+    assert "drive_coordinator" in names
 
 
 def test_drive_coordinator_has_specialists():
@@ -17,7 +20,8 @@ def test_drive_coordinator_has_specialists():
 def test_drive_agents_share_model_and_tools():
     for ag in drive_coordinator.sub_agents:
         assert ag.model == root_agent.model
-        assert len(ag.tools) == 1
+        # search agent now has 2 toolsets (official + indexed hybrid)
+        assert len(ag.tools) in (1, 2)
         assert ag.tools[0].tool_filter
 
 
